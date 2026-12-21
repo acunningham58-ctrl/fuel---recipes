@@ -108,6 +108,7 @@ main{padding:20px 0 48px}
 .ctl button{min-height:36px;min-width:36px;padding:0 8px}
 .ctl .sv{min-width:44px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .more{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.protbar{margin:12px 0;display:grid;gap:8px}.protbar .dh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
 .lotag{display:inline-block;font-size:13px;font-weight:700;border:1.5px solid var(--acc);border-radius:999px;padding:1px 10px;justify-self:start}
 .batchp{grid-column:1/-1;font-size:14px;border-top:1px solid var(--line);padding-top:6px;cursor:auto;display:grid;gap:8px}
 .batchp p{margin:0}.bday{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 6px}
@@ -301,6 +302,7 @@ section.shop{margin-top:28px}
 <div class="totals" id="totals"></div>
 <div class="hint" id="hint"></div>
 </div>
+<div class="panel protbar" id="protbar"></div>
 <div class="slots" id="slots"></div>
 <div class="dtools">
 <label class="note" for="copyto">Copy this day to</label>
@@ -480,7 +482,7 @@ function fixState(o){
   o.targets=Object.assign(clone(DEF_T),o.targets||{});o.dtype=Object.assign(clone(DEF_DT),o.dtype||{});
   for(const d of DAYS)if(!o.targets[o.dtype[d]])o.dtype[d]="train";
   o.calc=Object.assign(clone(DEF_CALC),o.calc||{});delete o.calc.age;delete o.calc.sex;
-  o.custom=o.custom||[];o.ticks=o.ticks||{};o.pantry=Array.isArray(o.pantry)?o.pantry:[];o.likes=Array.isArray(o.likes)?o.likes:[];o.useKitchen=!!o.useKitchen;o.filter=o.filter||"all";o.src=o.src||"";o.v=3;return o;
+  o.custom=o.custom||[];o.ticks=o.ticks||{};o.pantry=Array.isArray(o.pantry)?o.pantry:[];o.likes=Array.isArray(o.likes)?o.likes:[];o.useKitchen=!!o.useKitchen;o.prot=Array.isArray(o.prot)?o.prot.slice(0,3):[];o.filter=o.filter||"all";o.src=o.src||"";o.v=3;return o;
 }
 const TT = d=>S.targets[S.dtype[d]];
 const dtName = d=>DTYPES.find(x=>x[0]===S.dtype[d])[1];
@@ -566,7 +568,7 @@ function renderDay(){
         <div class="ctl"><button class="go" data-fillall>Add all</button><button data-fillshuffle>Other ideas</button></div>`
       :`<p>No good fit in the library right now. Try adding a meal or a bigger portion.</p>`)+`</details>`;
   }
-  $("hint").innerHTML=html;
+  $("hint").innerHTML=html;renderProt();
   const dd=$("filldd");if(dd)dd.addEventListener("toggle",()=>{fillOpen=dd.open});
   // slots
   $("slots").innerHTML=SLOTS.map(([s,name])=>{
@@ -609,6 +611,65 @@ function batchTag(it,s){
   const L=leftoversOf(S.day,s,it.m);if(!L.length)return "";
   const tot=it.s+L.reduce((a,x)=>a+x.it.s,0);
   return `<span class="lotag">Batch: cook ${+tot.toFixed(2)}× · leftovers for ${L.map(x=>x.d+" "+slotName(x.s).toLowerCase()).join(", ")}</span>`;
+}
+// ---------- this week's proteins: a few meats bought in sensible packs, used across lunches and dinners ----------
+const PROT=[["beef","Beef"],["chicken","Chicken / turkey"],["pork","Pork"],["fish","Fish"],["veg","Veggie"]];
+const PROT_RE={chicken:/chicken|turkey/,beef:/beef|steak|\bmince\b/,pork:/pork|bacon|\bham\b|sausage|chorizo|gammon|pancetta|prosciutto|salami/,fish:/salmon|tuna|\bcod\b|prawn|shrimp|mackerel|haddock|\bfish\b|sardine|sea ?bass|basa|pollock|trout/};
+const protC=new Map();
+function meats(m){
+  if(!m)return [];if(protC.has(m.id))return protC.get(m.id);
+  let t=(m.custom?m.n.toLowerCase():mealText(m))
+    .replace(/(chicken|beef|vegetable|veg|fish|ham) (stock|bouillon|gravy)( cubes?| pots?| granules)?/g," ")
+    .replace(/fish sauce|oyster sauce/g," ")
+    .replace(/(turkey|pork|chicken|salmon|tuna|gammon|cod)( breast| loin)? (mince|steaks?)/g,"$1");   // turkey mince or tuna steak isn't beef
+  const name=m.n.toLowerCase();
+  const out=Object.keys(PROT_RE).filter(k=>PROT_RE[k].test(t))
+    .sort((a,b)=>{const ia=name.search(PROT_RE[a]),ib=name.search(PROT_RE[b]);return (ia<0?999:ia)-(ib<0?999:ib)});   // the one in the meal's name counts first
+  protC.set(m.id,out);return out;
+}
+const primaryProt=m=>meats(m)[0]||"veg";
+const mainType=t=>t==="lunch"||t==="dinner";
+function protOk(m,type){
+  if(!S.prot||!S.prot.length||!mainType(type||m.t))return true;
+  const p=meats(m);return p.length?p.every(x=>S.prot.includes(x)):S.prot.includes("veg");
+}
+let protMsg="";
+function protCounts(){const c={},off=[];for(const d of DAYS)for(const s of ["l","d"])S.plan[d][s].forEach((it,i)=>{const m=mealById(it.m);if(!m)return;const p=primaryProt(m);c[p]=(c[p]||0)+1;if(!protOk(m,slotType(s)))off.push({d,s,i})});return {c,off}}
+function renderProt(){
+  const el=$("protbar");if(!el)return;
+  const {c,off}=protCounts(),sel=S.prot||[];
+  el.innerHTML=`<div class="dh"><h3 style="margin:0">This week's proteins</h3><span class="note">Pick up to 3 for lunches and dinners. Fewer meats in bigger packs means less waste.</span></div>
+   <div class="chips" role="group" aria-label="This week's proteins">${PROT.map(([k,n])=>`<button data-prot="${k}" aria-pressed="${sel.includes(k)}">${n}${c[k]?` · ${c[k]}`:""}</button>`).join("")}</div>
+   <p class="note" style="margin:6px 0 0">${protMsg?esc(protMsg)+" ":""}${sel.length?(off.length?`${off.length} lunch${off.length===1?"":"es"} or dinner${off.length===1?"":"s"} this week use${off.length===1?"s":""} something else.`:"Every lunch and dinner this week uses your proteins ✓"):"The numbers are how many lunches and dinners use each one this week."}</p>
+   ${sel.length&&off.length?`<div class="ctl" style="margin-top:6px"><button class="go" data-protfit>Fit my week to these</button></div>`:""}`;
+}
+// swaps every lunch/dinner that isn't one of the picked proteins for the closest meal that is, spreading the picks evenly
+function fitProteins(){
+  const {off}=protCounts();if(!off.length)return 0;
+  const use={},pc={};
+  for(const d of DAYS)for(const s of ["l","d"])for(const it of S.plan[d][s]){const m=mealById(it.m);if(m&&protOk(m,slotType(s))){use[m.id]=(use[m.id]||0)+1;const p=primaryProt(m);pc[p]=(pc[p]||0)+1}}
+  const SERV=[0.75,1,1.25,1.5,1.75,2];let n=0;
+  for(const o of off){
+    const arr=S.plan[o.d][o.s],it=arr[o.i];if(!it||it.lo&&S.plan[it.lo.d]&&S.plan[it.lo.d][it.lo.s].some(x=>x.m===it.m&&!x.lo))continue;   // leftovers follow their cook day
+    const type=slotType(o.s),cur=itemMac(it),today=new Set(SLOTS.flatMap(([x])=>S.plan[o.d][x].map(y=>y.m)));
+    let best=null;
+    for(const m of ALL()){
+      if(m.t!==type||today.has(m.id)||!protOk(m,type))continue;
+      const mm=macros(m);if(mm.k<150)continue;
+      for(const sv of SERV){
+        const v=x=>(mm[x]*sv-cur[x])/Math.max(cur[x],x==="k"?100:10);
+        let sc=3*v("k")**2+2*v("p")**2+0.5*v("c")**2+0.5*v("f")**2;
+        sc=(sc+0.05)*(1+0.8*(use[m.id]||0))*(1+0.25*(pc[primaryProt(m)]||0));
+        if(!best||sc<best.sc)best={m:m.id,s:sv,sc};
+      }
+    }
+    if(!best)continue;
+    const old=it.m;arr[o.i]={m:best.m,s:best.s};n++;
+    use[best.m]=(use[best.m]||0)+1;const p=primaryProt(mealById(best.m));pc[p]=(pc[p]||0)+1;
+    // its leftovers become the new meal too
+    for(const d of DAYS)for(const s of ["l","d"])for(const x of S.plan[d][s])if(x.lo&&x.lo.d===o.d&&x.lo.s===o.s&&x.m===old){x.m=best.m;x.s=best.s}
+  }
+  return n;
 }
 // ---------- recipe inside the plan ----------
 const openRec=new Set();   // which planned meals have their recipe open
@@ -926,6 +987,15 @@ $("slots").addEventListener("change",e=>{
   else if(f==="bday"){c.days=[...item.querySelectorAll("[data-f=bday]:checked")].map(x=>x.value);c.n=c.days.length+1}
   renderDay();const again=document.querySelector(`.item[data-s="${item.dataset.s}"][data-i="${item.dataset.i}"] [data-f="${f}"]${f==="bday"?`[value="${e.target.value}"]`:""}`);if(again)again.focus()});
 $("slots").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("slot")){e.preventDefault();e.target.click()}});
+$("protbar").addEventListener("click",e=>{
+  const b=e.target.closest("[data-prot]");
+  if(b){const k=b.dataset.prot,sel=S.prot||(S.prot=[]);
+    if(sel.includes(k)){S.prot=sel.filter(x=>x!==k);protMsg=""}
+    else if(sel.length>=3){protMsg="Three is the most: untick one first."}
+    else{S.prot=[...sel,k];protMsg=""}
+    save();renderDay();return}
+  if(e.target.closest("[data-protfit]")){let n=0;change(()=>{n=fitProteins()});protMsg=n?`Swapped ${n} meal${n===1?"":"s"}. Undo if you don't like them.`:"No better matches found.";renderProt()}
+});
 $("hint").addEventListener("click",e=>{
   const one=e.target.closest("[data-fill]");
   if(one){const p=fillPicks[+one.dataset.fill];if(p)change(()=>S.plan[S.day][p.slot].push({m:p.m,s:p.s}));return}
@@ -949,7 +1019,7 @@ function swapFor(d,s,i){
   const SERV=[0.5,0.75,1,1.25,1.5,1.75,2,2.25,2.5];
   const rank=skip=>{const out=[];
     for(const m of ALL()){
-      if(m.t!==type||skip.indexOf(m.id)>=0||(usedToday.has(m.id)&&m.id!==it.m))continue;
+      if(m.t!==type||skip.indexOf(m.id)>=0||(usedToday.has(m.id)&&m.id!==it.m)||!protOk(m,type))continue;
       const mm=macros(m);if(mm.k<40)continue;
       let best=null;
       for(const sv of SERV){
@@ -1014,7 +1084,7 @@ function fillGap1(d,seed){
     const aim={};for(const x of "kpcf")aim[x]=Math.max(0,rem[x])*f;   // this slot's fair share of what's left
     const cands=[];
     for(const m of all){
-      if(m.t!==q.t||used.has(m.id))continue;
+      if(m.t!==q.t||used.has(m.id)||!protOk(m,q.t))continue;
       const mm=macros(m);
       for(const s of SERV){
         if(m.t==="snack"&&s>1.5)continue;
