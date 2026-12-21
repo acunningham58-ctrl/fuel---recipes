@@ -180,7 +180,7 @@ section.shop{margin-top:28px}
 <li><b>Fill the day.</b> Tap a meal slot (it turns orange), then press <b>+</b> on any meal in the library. Search by name or ingredient, or filter by meal type.</li>
 <li><b>Adjust.</b> Use <b>− / +</b> to change portions. Drag meals between slots or onto another day, or use <i>Move</i> on a phone. <i>Copy this day</i> repeats a day across the week.</li>
 <li><b>Close the gap.</b> The box under the bars shows what's left for the day and suggests meals for your empty slots, aiming for 95–105% of every target. Use <i>Add all</i>, or <i>Other ideas</i> for a different set. Not keen on a meal? Press <i>Swap</i> on it for a similar one.</li>
-<li><b>Shop.</b> The Lidl list at the bottom adds up the whole week, by aisle, with batch-cook amounts. Tick things off as you go.</li>
+<li><b>Shop.</b> The Lidl list at the bottom adds up the whole week, by aisle. Recipes you've planned on two or more days are listed to batch-cook, and one-day recipes are listed separately. Tick things off as you go.</li>
 <li><b>Spread it out.</b> Following the Bulls pack, eat every 3–4 hours across six slots (about 8am, 10:30am, 1pm, 4pm, 7pm and 9:30pm). Each slot shows what share of the day it carries. Keep main meals under 30% of your calories and protein and snacks under 20%. A slot over that gets a red note, and the suggestions always stay inside these limits.</li>
 <li><b>Log it.</b> Every recipe has <i>Copy for MyFitnessPal</i>. In MFP go to Recipes → Create a recipe → Enter ingredients manually and paste. Recipes on the website can also use MFP's <i>Add from web</i>.</li>
 <li><b>Keep it safe.</b> Your plan saves in this browser. Use <i>Download backup</i> at the bottom now and then, and <i>Restore</i> to move it to another computer.</li>
@@ -546,8 +546,8 @@ function mfpText(m){
 }
 function qtyText(i,q){const g=ING[i];if(g.u==="g"||g.u==="ml")return r0(q)+(g.u==="g"?"g":"ml");const n=+q.toFixed(2);return g.u==="each"?(n===.5?"½":n+"×"):n+" "+g.u+(n===1?"":"s")}
 function renderShop(){
-  const tot={},custom={},books={};
-  for(const d of DAYS)for(const [s] of SLOTS)for(const it of S.plan[d][s]){const m=mealById(it.m);if(!m)continue;if(m.custom){custom[m.n]=(custom[m.n]||0)+it.s;continue}if(m.book){books[m.id]=(books[m.id]||0)+it.s;continue}for(const [i,q] of m.ing)tot[i]=(tot[i]||0)+q*it.s}
+  const tot={},custom={},books={},bookDays={};
+  for(const d of DAYS)for(const [s] of SLOTS)for(const it of S.plan[d][s]){const m=mealById(it.m);if(!m)continue;if(m.custom){custom[m.n]=(custom[m.n]||0)+it.s;continue}if(m.book){books[m.id]=(books[m.id]||0)+it.s;(bookDays[m.id]=bookDays[m.id]||new Set()).add(d);continue}for(const [i,q] of m.ing)tot[i]=(tot[i]||0)+q*it.s}
   const aisles={};
   for(const [i,q] of Object.entries(tot)){const g=ING[i];(aisles[g.a]=aisles[g.a]||[]).push([i,q])}
   const order=["Meat & fish","Dairy & eggs","Fruit & veg","Bakery","Cupboard","Frozen","Drinks"];
@@ -557,9 +557,13 @@ function renderShop(){
     return `<li class="${done?"done":""}"><label><input type="checkbox" data-tick="${i}" ${done?"checked":""}><span>${esc(g.n)}</span><span class="q">${esc(amt.trim())} · ${packs} × ${esc(g.pl)}</span></label></li>`}).join("")}</ul></div>`).join("");
   const cn=Object.keys(custom);
   if(cn.length)html+=`<div class="aisle"><h3>Your own meals</h3><ul>${cn.map(n=>`<li><label><span></span><span>${esc(n)}</span><span class="q">${custom[n]} servings</span></label></li>`).join("")}</ul></div>`;
-  const bk=Object.keys(books);
-  if(bk.length)html+=`<div class="aisle bookshop"><h3>Cookbook recipes to batch-cook</h3><ul>${bk.map(id=>{const m=mealById(id),p=books[id],n=Math.ceil(p/m.serves-0.01),done=!!S.ticks["r:"+id];
-    return `<li class="${done?"done":""}"><label><input type="checkbox" data-tick="r:${esc(id)}" ${done?"checked":""}><span>${esc(m.n)}</span><span class="q">${p} portion${p===1?"":"s"} planned · cook ${n}× (makes ${m.serves})</span></label><p class="bl">${m.lines.map(esc).join(" · ")}</p></li>`}).join("")}</ul></div>`;
+  // recipes planned on 2+ days are worth batch-cooking; one-day recipes are listed separately so their shopping isn't missed
+  const bk=Object.keys(books),batch=bk.filter(id=>bookDays[id].size>1),once=bk.filter(id=>bookDays[id].size<=1);
+  const dayList=id=>DAYS.filter(d=>bookDays[id].has(d)).join(", ");
+  const recLi=(id,isBatch)=>{const m=mealById(id),p=+books[id].toFixed(2),n=Math.ceil(p/m.serves-0.01),done=!!S.ticks["r:"+id];
+    return `<li class="${done?"done":""}"><label><input type="checkbox" data-tick="r:${esc(id)}" ${done?"checked":""}><span>${esc(m.n)}</span><span class="q">${isBatch?`${bookDays[id].size} days (${dayList(id)})`:dayList(id)} · ${p} portion${p===1?"":"s"} · cook ${n}× (makes ${m.serves})</span></label><p class="bl">${m.lines.map(esc).join(" · ")}</p></li>`};
+  if(batch.length)html+=`<div class="aisle bookshop"><h3>Batch-cook (planned on 2+ days)</h3><ul>${batch.map(id=>recLi(id,true)).join("")}</ul></div>`;
+  if(once.length)html+=`<div class="aisle bookshop"><h3>Cook once this week</h3><ul>${once.map(id=>recLi(id,false)).join("")}</ul></div>`;
   $("shop").innerHTML=html||`<p class="empty">The plan is empty.</p>`;
 }
 
