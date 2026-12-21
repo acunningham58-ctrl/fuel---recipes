@@ -1,9 +1,17 @@
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 Inter,system-ui,sans-serif;color:#10201f;background:#f7f9f8}
 header{background:#0f4c5c;color:#eaf6f3;padding:28px 18px}header a{color:#eaf6f3}
 h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;line-height:1.05;margin:0}h1{font-size:44px}h2{font-size:26px;margin:22px 0 8px}
-.wrap{max-width:760px;margin:0 auto;padding:0 18px}main{padding:18px 0 48px}
-.mac{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:600}.p{color:#2364aa}.c{color:#b86e0b}.f{color:#c1446d}
-.card{display:block;background:#fff;border:1.5px solid #dbe4e1;border-radius:14px;padding:12px 14px;margin:8px 0;color:inherit;text-decoration:none}
+.wrap{max-width:860px;margin:0 auto;padding:0 18px}main{padding:18px 0 48px}
+.mac{display:flex;flex-wrap:wrap;gap:4px 12px;font-weight:600;font-size:14px}.p{color:#2364aa}.c{color:#9a5b06}.f{color:#b03a62}
+.card{display:block;background:#fff;border:1.5px solid #dbe4e1;border-radius:14px;padding:10px 14px;margin:8px 0;color:inherit;text-decoration:none}
 .card:hover{border-color:#f2542d}.card b{display:block;font-size:17px}.tag{font-size:13px;color:#5b6b69}
 ul,ol{padding-left:22px}li{margin:4px 0}.note{font-size:14px;color:#5b6b69}
-.box{background:#fff;border:1.5px solid #dbe4e1;border-radius:14px;padding:6px 16px 14px}
+.box{background:#fff;border:1.5px solid #dbe4e1;border-radius:14px;padding:6px 16px 14px;margin-top:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+input[type=search]{flex:1 1 240px;min-height:44px;font:inherit;font-size:16px;border:1.5px solid #dbe4e1;border-radius:10px;padding:6px 12px}
+.chip{min-height:40px;border-radius:999px;border:1.5px solid #dbe4e1;background:#fff;font:inherit;font-weight:600;padding:0 14px;cursor:pointer}
+.chip[aria-pressed=true]{background:#10201f;color:#fff;border-color:#10201f}
+.big{font-family:"Barlow Condensed",sans-serif;font-size:28px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}.stats div{background:#fff;border:1.5px solid #dbe4e1;border-radius:12px;padding:8px 10px}
+.stats small{display:block;color:#5b6b69;font-size:13px}
+[hidden]{display:none!important}
