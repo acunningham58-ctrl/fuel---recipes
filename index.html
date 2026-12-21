@@ -96,6 +96,14 @@ main{padding:20px 0 48px}
 .rec{grid-column:1/-1;font-size:14px;border-top:1px solid var(--line);padding-top:6px;cursor:auto}
 .rec ul,.rec ol{margin:4px 0 8px;padding-left:20px}.rec p{margin:0;color:var(--mute)}
 .bookshop{grid-column:1/-1}
+.fill{display:grid;gap:8px;width:100%}.fill p{margin:0}.fh{font-weight:700}
+.picks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.picks li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:6px 10px}
+.picks small{color:var(--mute);font-variant-numeric:tabular-nums}
+.picks button{min-height:36px}
+.hit{color:#1a7f37}.miss{color:var(--acc)}
+.stime{font-weight:400;font-size:.8em;color:var(--mute)}
+.warn{margin:4px 0;padding:6px 10px;border-left:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:6px;font-size:.9em}
 .intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:14px;margin-bottom:20px;align-items:start}
 .help summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px}
 .help summary::-webkit-details-marker{display:none}
@@ -168,8 +176,9 @@ section.shop{margin-top:28px}
 <li><b>Set each day's type.</b> Pick a day along the top, then choose <i>Match day</i>, <i>Match −1</i>, <i>Hard training</i>, <i>Light training</i> or <i>Rest day</i>. Calories follow the day's energy demand. Protein stays the same, and each meal slot shows tips for that kind of day.</li>
 <li><b>Fill the day.</b> Tap a meal slot (it turns orange), then press <b>+</b> on any meal in the library. Search by name or ingredient, or filter by meal type.</li>
 <li><b>Adjust.</b> Use <b>− / +</b> to change portions. Drag meals between slots or onto another day, or use <i>Move</i> on a phone. <i>Copy this day</i> repeats a day across the week.</li>
-<li><b>Close the gap.</b> The box under the bars shows what's left for the day and suggests the best-fitting meal.</li>
+<li><b>Close the gap.</b> The box under the bars shows what's left for the day and suggests meals for your empty slots, aiming for 95–105% of every target. Use <i>Add all</i>, or <i>Other ideas</i> for a different set. Not keen on a meal? Press <i>Swap</i> on it for a similar one.</li>
 <li><b>Shop.</b> The Lidl list at the bottom adds up the whole week, by aisle, with batch-cook amounts. Tick things off as you go.</li>
+<li><b>Spread it out.</b> Following the Bulls pack, eat every 3–4 hours across six slots (about 8am, 10:30am, 1pm, 4pm, 7pm and 9:30pm). Each slot shows what share of the day it carries. Keep main meals under 30% of your calories and protein and snacks under 20%. A slot over that gets a red note, and the suggestions always stay inside these limits.</li>
 <li><b>Log it.</b> Every recipe has <i>Copy for MyFitnessPal</i>. In MFP go to Recipes → Create a recipe → Enter ingredients manually and paste. Recipes on the website can also use MFP's <i>Add from web</i>.</li>
 <li><b>Keep it safe.</b> Your plan saves in this browser. Use <i>Download backup</i> at the bottom now and then, and <i>Restore</i> to move it to another computer.</li>
 </ol>
@@ -312,8 +321,9 @@ const MEALS = [
   {id:"prebagel",n:"Bagel, honey & banana (pre-training)",t:"snack",ing:[["bagel",1],["honey",20],["banana",1]]},
   {id:"toastpb",n:"Toast with peanut butter",t:"snack",ing:[["bread",2],["pb",20]]},
 ];
-const SLOTS = [["b","Breakfast","breakfast"],["s1","Mid-morning snack","snack"],["l","Lunch","lunch"],["pre","Pre-training","snack"],["d","Dinner","dinner"],["s2","Recovery / pre-bed","snack"]];
-const TIPS = {b:"Aim for the 30–40 g protein tier.",s1:"3–4 hours after breakfast: 1 protein, 1 carb, 1 fruit or veg.",l:"20–40 g protein. Scale the carbs to today's workload.",pre:"Top up carbs 10–30 minutes before you train.",d:"30–40 g protein, plus veg.",s2:"About 25 g protein after training, or a slow-release protein before bed."};
+const SLOTS = [["b","Breakfast","breakfast"],["s1","Mid-morning snack","snack"],["l","Lunch","lunch"],["pre","Afternoon snack / pre-training","snack"],["d","Dinner","dinner"],["s2","Evening snack / recovery","snack"]];
+const SLOT_TIME = {b:"about 8am",s1:"about 10:30am",l:"about 1pm",pre:"about 4pm",d:"about 7pm",s2:"about 9:30pm"};
+const TIPS = {b:"Aim for the 30–40 g protein tier.",s1:"3–4 hours after breakfast: 1 protein, 1 carb, 1 fruit or veg.",l:"20–40 g protein. Scale the carbs to today's workload.",pre:"About 3 hours after lunch. If you train later, make it a carb top-up 10–30 minutes before.",d:"30–40 g protein, plus veg.",s2:"About 25 g protein after training, or a slow-release protein before bed."};
 const TIPS_DT = {
   match:{b:"Biggest meal of the day, about 6 hours before kick-off: eggs on toast plus porridge with banana and honey. No red meat, little fat or fibre.",s1:"Drink 300–500 ml an hour from waking until an hour before kick-off.",l:"About 3 hours before: a simple pre-match meal, like white pasta, chicken and tomato sauce. Keep it plain and nothing new.",pre:"Last 90 minutes: an optional small carb top-up (banana, cereal bar or sweets) and an electrolyte tablet in your drink. During the game aim for about 60 g carbs an hour from a sports drink, plus a gel at half time.",d:"After the match: prioritise protein and carbs at a normal meal.",s2:"Straight after the final whistle: repair, replenish, rehydrate. Aim for 30 g protein and 100 g carbs, like chocolate milk and fruit."},
   md1:{b:"Carb-load day: about 6 g of carbs per kg. Overnight oats with banana and honey is ideal.",s1:"Keep fat and fibre low today so you can fit all the carbs in. A carb load isn't a cheat day.",l:"Simple carb-heavy plate, like wholewheat pasta, chicken and tomato sauce.",d:"Carb-heavy dinner, low in fat. Go easy on the veg today to avoid feeling bloated.",s2:"Oaty banana smoothie before bed. Sip 300–500 ml an hour through the day, and ease off 2–3 hours before sleep."},
@@ -346,7 +356,7 @@ function calcTargets(c){
 }
 const DEF_CALC = {cm:185,kg:88,goal:"maintain",pkg:2.2};
 const DEF_T = calcTargets(DEF_CALC).t;
-const BOOK = [...(window.ORIG_RECIPES||[]),...(window.BOOK_RECIPES||[])].map(r=>({id:r.id,n:r.name,t:r.type,url:/^https:\/\//.test(r.url||"")?r.url:"",m:{k:+r.kcal||0,p:+r.protein||0,c:+r.carbs||0,f:+r.fat||0},book:r.book,page:r.page,serves:r.servings||1,lines:r.ingredients||[],method:r.method||[],time:r.time||"",est:!!r.est,tags:r.tags||[]}));
+const BOOK = [...(window.ORIG_RECIPES||[]),...(window.BOOK_RECIPES||[])].map(r=>({id:r.id,n:r.name,t:r.type,url:/^(https:\/\/|recipes\/[a-z0-9-]+\.html$)/.test(r.url||"")?r.url:"",m:{k:+r.kcal||0,p:+r.protein||0,c:+r.carbs||0,f:+r.fat||0},book:r.book,page:r.page,serves:r.servings||1,lines:r.ingredients||[],method:r.method||[],time:r.time||"",est:!!r.est,tags:r.tags||[]}));
 const BOOKS = [...new Set(BOOK.map(b=>b.book))];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const DAYN = {Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday",Fri:"Friday",Sat:"Saturday",Sun:"Sunday"};
@@ -354,13 +364,14 @@ const MAC = [["k","Calories","kcal"],["p","Protein","g"],["c","Carbs","g"],["f",
 
 // starter week (sample: swap anything)
 const START = {
-  Mon:{b:["porridge"],s1:["fruitnuts"],l:["bowl"],pre:["prebagel"],d:[["chilli",1.5]],s2:["ricecakes"]},
-  Tue:{b:["eggs"],s1:["shake"],l:["tunapasta"],pre:["prebagel"],d:["salmon"],s2:["yogurt","toastpb"]},
-  Wed:{b:["bagelpb"],s1:["fruitnuts"],l:["wraps"],pre:["prebagel"],d:["bolognese"],s2:["cottage"]},
-  Thu:{b:["porridge"],s1:["shake"],l:["bowl"],pre:["prebagel"],d:["fajitas"],s2:["ricecakes"]},
-  Fri:{b:["skyrbowl"],s1:["toastpb"],l:["jacket"],pre:["prebagel"],d:[["traybake",1.5]],s2:["fruitnuts"]},
-  Sat:{b:["porridge"],s1:["prebagel"],l:["tunapasta"],pre:["shake"],d:["fajitas"],s2:["ricecakes"]},
-  Sun:{b:["eggs","bagelpb"],s1:[],l:["chickpea"],pre:["fruitnuts"],d:[["bolognese",1.25]],s2:["yogurt"]},
+  // balanced to the Bulls spread: no main meal over 30% of the day, no snack over 20%, all targets within about ±5%
+  Mon:{b:[["cereal",1.5]],s1:["sn-oaty-banana-smoothie"],l:[["lu-blt-pasta-salad",1.5]],pre:[["sn-pb-granola-bars",1.5]],d:[["da-veggie-bean-chilli",1.25]],s2:[["fruitnuts",1.25]]},
+  Tue:{b:["bagelpb"],s1:["sn-protein-pancakes"],l:["lu-chickpea-tuna-wrap"],pre:[["sn-speculoos-protein-pockets",1.25]],d:["da-crispy-tofu-bites-rice"],s2:[["prebagel",2]]},
+  Wed:{b:["br-pumpkin-spice-porridge"],s1:[["sn-protein-brownies",1.5]],l:["lu-blt-wrap"],pre:[["sn-caramel-protein-muffins",1.5]],d:["da-salmon-traybake"],s2:[["sn-pb-jam-quesadilla",0.5]]},
+  Thu:{b:[["cereal",1.5]],s1:["sn-oaty-banana-smoothie"],l:["lu-smoky-bbq-beef-burrito"],pre:[["sn-banana-nut-bread",1.5]],d:[["db-lentil-veg-protein-pasta",1.5]],s2:[["ricecakes",1.5]]},
+  Fri:{b:["br-blended-strawberry-oats"],s1:[["sn-glazed-protein-doughnuts",0.75]],l:["lu-chicken-brown-rice-veg-bowl"],pre:[["prebagel",1.5]],d:["da-veggie-bean-chilli"],s2:[["sn-protein-cinnamon-swirls",1.5]]},
+  Sat:{b:[["cereal",1.5]],s1:["sn-protein-cinnamon-swirls"],l:["tunapasta"],pre:[["prebagel",2]],d:["da-veggie-bean-chilli"],s2:[["sn-ginger-orange-carrot-juice",1.5]]},
+  Sun:{b:["br-berry-cheesecake-on-oats"],s1:[["sn-cinnamon-protein-cookies",1.75]],l:["lu-nicoise-prawn-potato"],pre:[["sn-protein-brownies",1.5]],d:["db-sausage-mash-onion-gravy"],s2:[["shake",0.5]]},
 };
 function freshPlan(){const p={};for(const d of DAYS){p[d]={};for(const [s] of SLOTS)p[d][s]=(START[d][s]||[]).map(x=>Array.isArray(x)?{m:x[0],s:x[1]}:{m:x,s:1})}return p}
 const DEF =()=>({v:3,targets:JSON.parse(JSON.stringify(DEF_T)),dtype:Object.assign({},DEF_DT),calc:Object.assign({},DEF_CALC),plan:freshPlan(),custom:[],ticks:{},day:"Mon",slot:"b",filter:"all",src:""});
@@ -434,24 +445,30 @@ function renderDay(){
     const pct=T[x]?t[x]/T[x]*100:0,left=T[x]-t[x],col=x==="k"?"var(--k)":`var(--${x})`;
     const over=pct>110;
     const unit=u==="kcal"?" kcal":"g";
-    const sub=Math.abs(left)<(x==="k"?50:3)?"on target":left>0?`${fmt(left)}${unit} to go`:`<span class="o">${fmt(-left)}${unit} over</span>`;
+    const sub=Math.abs(left)<=T[x]*0.05?`<span class="hit">on target ✓</span>`:left>0?`${fmt(left)}${unit} to go`:`<span class="o">${fmt(-left)}${unit} over</span>`;
     return `<div class="trow"><span class="tname">${n}</span><span class="bar" role="img" aria-label="${n} ${r0(pct)}% of target"><i style="width:${Math.min(100,pct)}%;background:${over?"var(--acc)":col}"></i></span><span class="tval">${fmt(t[x])} / ${fmt(T[x])}${u==="kcal"?"":"g"}<small>${sub}</small></span></div>`;
   }).join("");
   // closest-fit hint
   const rem={k:T.k-t.k,p:T.p-t.p,c:T.c-t.c,f:T.f-t.f};
   let html;
-  if(rem.k<150){html=`<p>${rem.k<-300?"This day is well over your calories. Try halving a portion or swapping a meal.":"Calories are covered for this day."}</p>`}
+  if(rem.k<=T.k*0.05){html=`<p>${rem.k<-T.k*0.05?"This day is more than 5% over your calories. Try halving a portion or swapping a meal.":"Calories are within 5% of target for this day."}</p>`}
   else{
-    let best=null,bs=1e9;
-    for(const m of ALL()){const mm=macros(m);let sc=0;for(const x of "kpcf")sc+=((rem[x]-mm[x])/T[x])**2;if(mm.k>rem.k+250)sc+=1;if(sc<bs){bs=sc;best=m}}
-    html=`<p>Still to go: <b>${fmt(rem.k)} kcal</b>, ${r0(Math.max(0,rem.p))}g protein, ${r0(Math.max(0,rem.c))}g carbs, ${r0(Math.max(0,rem.f))}g fat. Closest fit: <b>${esc(best.n)}</b>.</p><button class="go" data-hint="${esc(best.id)}">Add to ${esc(slotName(S.slot))}</button>`;
+    fillPicks=fillGap(d,fillSeed);
+    const after=Object.assign({},rem);for(const p of fillPicks){const mm=macros(mealById(p.m));for(const x of "kpcf")after[x]-=mm[x]*p.s}
+    html=`<div class="fill"><p>Still to go: <b>${fmt(rem.k)} kcal</b>, ${r0(Math.max(0,rem.p))}g protein, ${r0(Math.max(0,rem.c))}g carbs, ${r0(Math.max(0,rem.f))}g fat.</p>`+
+      (fillPicks.length?`<p class="fh">Suggested to fill the gap:</p><ul class="picks">${fillPicks.map((p,i)=>{const m=mealById(p.m),mm=macros(m);
+        return `<li><span><b>${esc(slotName(p.slot))}:</b> ${esc(m.n)}${p.s!==1?` <b>${p.s}×</b>`:""}<br><small>${fmt(mm.k*p.s)} kcal · ${r0(mm.p*p.s)}g P · ${r0(mm.c*p.s)}g C · ${r0(mm.f*p.s)}g F</small></span><button data-fill="${i}">Add</button></li>`}).join("")}</ul>
+        <p class="note">With all of these: ${(()=>{const h=hitPct(d,fillPicks);return MAC.map(([x,n])=>{const v=h[x],ok=Math.abs(v-100)<=5;return `${n} <b class="${ok?"hit":"miss"}">${r0(v)}%${ok?" ✓":v<100?" (under)":" (over)"}</b>`}).join(" · ")})()}<br><small>Target is 95–105% of each.</small></p>
+        <div class="ctl"><button class="go" data-fillall>Add all</button><button data-fillshuffle>Other ideas</button></div>`
+      :`<p>No good fit in the library right now. Try adding a meal or a bigger portion.</p>`)+`</div>`;
   }
   $("hint").innerHTML=html;
   // slots
   $("slots").innerHTML=SLOTS.map(([s,name])=>{
-    const items=S.plan[d][s],st=sumItems(items);
+    const items=S.plan[d][s],st=sumItems(items),cap=slotCap(s),pk=st.k/(T.k||1),pp=st.p/(T.p||1),heavy=pk>cap||pp>cap;
     return `<div class="slot${s===S.slot?" sel":""}" data-slot="${s}" tabindex="0" aria-label="${name}${s===S.slot?", selected":""}">
-      <div class="sh"><h3>${name}</h3><span>${items.length?`${fmt(st.k)} kcal · ${r0(st.p)}g P`:""}</span></div>
+      <div class="sh"><h3>${name} <small class="stime">${SLOT_TIME[s]}</small></h3><span>${items.length?`${fmt(st.k)} kcal · ${r0(st.p)}g P · <b class="${heavy?"miss":""}">${r0(pk*100)}% of day</b>`:""}</span></div>
+      ${heavy?`<p class="warn">This is ${r0(Math.max(pk,pp)*100)}% of today's ${pk>=pp?"calories":"protein"}. The Bulls advice is to eat every 3–4 hours rather than load one meal, so keep ${slotType(s)==="snack"?"a snack under 20%":"a main meal under 30%"}. Try a smaller portion here and top up a snack instead.</p>`:""}
       <p class="tip">${esc((TIPS_DT[S.dtype[d]]||{})[s]||TIPS[s])}</p>
       ${items.length?items.map((it,i)=>itemHTML(it,s,i)).join(""):`<p class="empty">${s===S.slot?"Pick a meal from the library to add it here.":"Empty. Tap to select, or drag a meal here."}</p>`}
     </div>`;
@@ -462,7 +479,7 @@ function itemHTML(it,s,i){
   const m=mealById(it.m);if(!m)return "";
   return `<div class="item" draggable="true" data-s="${s}" data-i="${i}">
     <div class="it"><span class="in">${esc(m.n)}</span>${macLine(itemMac(it))}</div>
-    <div class="ctl"><button data-act="minus" aria-label="Smaller portion">−</button><span class="sv">${it.s}×</span><button data-act="plus" aria-label="Bigger portion">+</button><button data-act="more" aria-expanded="false">Move</button><button data-act="del" aria-label="Remove ${esc(m.n)}">Remove</button></div>
+    <div class="ctl"><button data-act="swap" title="Swap for a similar meal" aria-label="Swap ${esc(m.n)} for a similar meal">Swap</button><button data-act="minus" aria-label="Smaller portion">−</button><span class="sv">${it.s}×</span><button data-act="plus" aria-label="Bigger portion">+</button><button data-act="more" aria-expanded="false">Move</button><button data-act="del" aria-label="Remove ${esc(m.n)}">Remove</button></div>
     <div class="more" hidden><select data-f="day" aria-label="Day">${DAYS.map(x=>`<option ${x===S.day?"selected":""}>${x}</option>`).join("")}</select><select data-f="slot" aria-label="Slot">${SLOTS.map(([k,n])=>`<option value="${k}" ${k===s?"selected":""}>${n}</option>`).join("")}</select><button data-act="move">Move</button><button data-act="dup">Copy there</button></div>
   </div>`;
 }
@@ -522,7 +539,8 @@ $("slots").addEventListener("click",e=>{
   const btn=e.target.closest("button[data-act]"),item=e.target.closest(".item"),slot=e.target.closest(".slot");
   if(btn&&item){
     const s=item.dataset.s,i=+item.dataset.i,arr=S.plan[S.day][s],a=btn.dataset.act;
-    if(a==="minus")change(()=>{arr[i].s=Math.max(.25,+(arr[i].s-(arr[i].s>1?.5:.25)).toFixed(2))});
+    if(a==="swap"){const nx=swapFor(S.day,s,i);if(nx)change(()=>{arr[i]=nx});else alert("No other similar meals in your recipes for this slot.");}
+    else if(a==="minus")change(()=>{arr[i].s=Math.max(.25,+(arr[i].s-(arr[i].s>1?.5:.25)).toFixed(2))});
     else if(a==="plus")change(()=>{arr[i].s=Math.min(4,+(arr[i].s+(arr[i].s>=1?.5:.25)).toFixed(2))});
     else if(a==="del")change(()=>arr.splice(i,1));
     else if(a==="more"){const m=item.querySelector(".more");m.hidden=!m.hidden;btn.setAttribute("aria-expanded",!m.hidden)}
@@ -536,7 +554,161 @@ $("slots").addEventListener("click",e=>{
   if(slot&&slot.dataset.slot!==S.slot){S.slot=slot.dataset.slot;const ty=SLOTS.find(x=>x[0]===S.slot)[2];if(S.filter!=="mine")S.filter=ty;save();render()}
 });
 $("slots").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("slot")){e.preventDefault();e.target.click()}});
-$("hint").addEventListener("click",e=>{const b=e.target.closest("[data-hint]");if(b)addItem(b.dataset.hint)});
+$("hint").addEventListener("click",e=>{
+  const one=e.target.closest("[data-fill]");
+  if(one){const p=fillPicks[+one.dataset.fill];if(p)change(()=>S.plan[S.day][p.slot].push({m:p.m,s:p.s}));return}
+  if(e.target.closest("[data-fillall]")){const ps=fillPicks.slice();change(()=>{for(const p of ps)S.plan[S.day][p.slot].push({m:p.m,s:p.s})});return}
+  if(e.target.closest("[data-fillshuffle]")){fillSeed++;renderDay()}
+});
+
+// ---------- gap filler ----------
+// Picks meals for the day's empty slots (right meal type, scaled portions), then snack slots, to get close to the targets.
+// ---------- swap ----------
+// Replaces one planned meal with the closest match of the same meal type (portion scaled to keep calories and protein about the same).
+// Pressing again moves on to the next-closest option; meals already shown are skipped until the list runs out.
+const swapSeen={};
+function swapFor(d,s,i){
+  const it=S.plan[d][s][i],type=(SLOTS.find(x=>x[0]===s)||[])[2]||"snack";
+  const key=d+"|"+s+"|"+i;
+  // keep matching the meal you started from, so repeated swaps don't drift smaller or bigger
+  if(!swapSeen[key]||swapSeen[key].last!==it.m)swapSeen[key]={ids:[it.m],last:it.m,target:itemMac(it)};
+  const st=swapSeen[key],seen=st.ids,cur=st.target;
+  const usedToday=new Set(SLOTS.flatMap(([x])=>S.plan[d][x].map(y=>y.m)));
+  const SERV=[0.5,0.75,1,1.25,1.5,1.75,2,2.25,2.5];
+  const rank=skip=>{const out=[];
+    for(const m of ALL()){
+      if(m.t!==type||skip.indexOf(m.id)>=0||(usedToday.has(m.id)&&m.id!==it.m))continue;
+      const mm=macros(m);if(mm.k<40)continue;
+      let best=null;
+      for(const sv of SERV){
+        if(type==="snack"&&sv>2)continue;
+        const v=x=>(mm[x]*sv-cur[x])/Math.max(cur[x],x==="k"?100:10);
+        const sc=3*v("k")**2+2*v("p")**2+0.5*v("c")**2+0.5*v("f")**2;
+        if(!best||sc<best.sc)best={m:m.id,s:sv,sc};
+      }
+      if(best)out.push(best);
+    }
+    return out.sort((a,b)=>a.sc-b.sc)};
+  let opts=rank(seen);
+  if(!opts.length){st.ids=[it.m];opts=rank(st.ids)}  // shown them all: start the list again
+  if(!opts.length)return null;
+  // pick from the closest few so it doesn't always land on the same one
+  const top=opts.slice(0,3),pick=top[Math.floor(Math.random()*top.length)];
+  st.ids.push(pick.m);st.last=pick.m;
+  return {m:pick.m,s:pick.s};
+}
+// ---------- spread (Bulls: eat every 3–4 hours, don't load one meal) ----------
+// Rough share of the day for each slot, from the Bulls example days, and the most any one slot should carry.
+const SHARE={b:.22,s1:.12,l:.22,pre:.12,d:.22,s2:.10};
+const slotType=s=>(SLOTS.find(x=>x[0]===s)||[])[2]||"snack";
+const slotCap=s=>slotType(s)==="snack"?0.20:0.30;
+function slotTotals(d,picks){const o={};for(const [s] of SLOTS)o[s]=sumItems(S.plan[d][s]);(picks||[]).forEach(p=>{const mm=macros(mealById(p.m));for(const x of "kpcf")o[p.slot][x]+=mm[x]*p.s});return o}
+function spreadOver(d,picks){const T=TT(d),o=slotTotals(d,picks),out=[];for(const [s] of SLOTS){const c=slotCap(s);for(const x of "kp"){const pct=o[s][x]/(T[x]||1);if(pct>c+1e-9)out.push({s,x,pct})}}return out}
+let fillPicks=[],fillSeed=0;
+// Tries several combinations and returns the first that lands every target within ±5% (or the closest one found).
+function fillGap(d,seed){
+  const used=new Set();let best=null,bw=1e9;const base=spreadOver(d).length;
+  for(let i=0;i<16;i++){
+    const sd=seed===0&&i===0?0:seed*31+i+1,p=fillGap1(d,sd),key=p.map(x=>x.m).sort().join();
+    if(used.has(key))continue;used.add(key);
+    const h=hitPct(d,p),bad=spreadOver(d,p).length-base,w=Math.max(...MAC.map(([x])=>Math.abs(h[x]-100)))+10*bad;
+    if(w<=5)return p;
+    if(w<bw){bw=w;best=p}
+  }
+  return best||[];
+}
+function fillGap1(d,seed){
+  const T=TT(d),tot=dayTotal(d),rem={k:T.k-tot.k,p:T.p-tot.p,c:T.c-tot.c,f:T.f-tot.f};
+  const W={k:3,p:2,c:1,f:1};
+  const err=r=>{let e=0;for(const x of "kpcf"){const v=r[x]/(T[x]||1);e+=W[x]*(v<0?3:1)*v*v}return e};
+  const used=new Set(SLOTS.flatMap(([s])=>S.plan[d][s].map(it=>it.m)));
+  const all=ALL().filter(m=>{const mm=macros(m);return mm.k>40});
+  let rng=(seed*9301+49297)%233280;const rand=()=>{rng=(rng*9301+49297)%233280;return rng/233280};
+  const picks=[],SERV=[0.5,1,1.5,2];
+  const empty=SLOTS.filter(([s])=>!S.plan[d][s].length).map(([s,,t])=>({s,t}));
+  const snackSlots=[{s:"s1",t:"snack"},{s:"pre",t:"snack"},{s:"s2",t:"snack"}];
+  const queue=[...empty,...snackSlots.filter(x=>!empty.some(e=>e.s===x.s))];
+  // each open slot takes its Bulls share of what's left, and never more than its cap of the whole day
+  const st=slotTotals(d),fits=(sl,mm,s)=>st[sl].k+mm.k*s<=T.k*slotCap(sl)&&st[sl].p+mm.p*s<=T.p*slotCap(sl);
+  for(const q of queue){
+    if(picks.length>=6||rem.k<150)break;
+    const open=queue.slice(queue.indexOf(q)).reduce((a,x)=>a+SHARE[x.s],0),f=SHARE[q.s]/open;
+    const aim={};for(const x of "kpcf")aim[x]=Math.max(0,rem[x])*f;   // this slot's fair share of what's left
+    const cands=[];
+    for(const m of all){
+      if(m.t!==q.t||used.has(m.id))continue;
+      const mm=macros(m);
+      for(const s of SERV){
+        if(m.t==="snack"&&s>1.5)continue;
+        const k=mm.k*s;if(k>rem.k+200||!fits(q.s,mm,s))continue;
+        let sc=0;
+        for(const x of "kpcf"){const sc0=Math.max(aim[x],T[x]*0.05);const v=(mm[x]*s-aim[x])/sc0;sc+=W[x]*(v>0?1.5:1)*v*v}
+        cands.push({m:m.id,s,sc});
+      }
+    }
+    if(!cands.length)continue;
+    cands.sort((a,b)=>a.sc-b.sc);
+    const top=[],seen=new Set();
+    for(const c of cands){if(seen.has(c.m))continue;seen.add(c.m);top.push(c);if(top.length>=(seed?5:1))break}
+    const pick=top[Math.floor(rand()*top.length)];
+    const mm=macros(mealById(pick.m)),next={};
+    for(const x of "kpcf")next[x]=rem[x]-mm[x]*pick.s;
+    if(err(next)>=err(rem))continue;   // only add it if it gets the day closer to target
+    Object.assign(rem,next);for(const x of "kpcf")st[q.s][x]+=mm[x]*pick.s;
+    used.add(pick.m);picks.push({m:pick.m,s:pick.s,slot:q.s});
+  }
+  // extra snacks if calories are still more than 5% short
+  const extra=["pre","s2","s1","s2","pre"];
+  for(const sl of extra){
+    if(picks.length>=9||rem.k<=T.k*0.05)break;
+    const cands=[];
+    for(const m of all){
+      if(m.t!=="snack"||used.has(m.id))continue;
+      const mm=macros(m);
+      for(const s of [0.5,1,1.5]){
+        const nx={};for(const x of "kpcf")nx[x]=rem[x]-mm[x]*s;
+        if(mm.k*s>rem.k+T.k*0.05||!fits(sl,mm,s))continue;
+        cands.push({m:m.id,s,sc:err(nx),nx});
+      }
+    }
+    if(!cands.length)break;
+    cands.sort((a,b)=>a.sc-b.sc);
+    const top=[],seen=new Set();
+    for(const c of cands){if(seen.has(c.m))continue;seen.add(c.m);top.push(c);if(top.length>=(seed?4:1))break}
+    const pick=top[Math.floor(rand()*top.length)];
+    if(pick.sc>=err(rem))break;
+    Object.assign(rem,pick.nx);used.add(pick.m);picks.push({m:pick.m,s:pick.s,slot:sl});
+    {const mm=macros(mealById(pick.m));for(const x of "kpcf")st[sl][x]+=mm[x]*pick.s}
+  }
+  return tunePicks(d,picks);
+}
+// Fine-tunes portion sizes (in ¼ steps) so calories, protein, carbs and fat each land within ±5% of target if possible.
+function tunePicks(d,picks){
+  if(!picks.length)return picks;
+  const T=TT(d),tot=dayTotal(d),M=picks.map(p=>macros(mealById(p.m)));
+  const base=slotTotals(d);
+  const miss=ps=>{let e=0;for(const x of "kpcf"){let v=T[x]-tot[x];ps.forEach((p,i)=>{v-=M[i][x]*p.s});const dev=-v/(T[x]||1),out=Math.max(0,Math.abs(dev)-0.05);e+=({k:3,p:2,c:1,f:1})[x]*(400*out*out+dev*dev)}
+    // keep each slot under its cap so no meal carries too much of the day
+    const sl={};ps.forEach((p,i)=>{if(!sl[p.slot])sl[p.slot]={k:base[p.slot].k,p:base[p.slot].p};sl[p.slot].k+=M[i].k*p.s;sl[p.slot].p+=M[i].p*p.s});
+    for(const s in sl)for(const x of "kp"){const o=Math.max(0,sl[s][x]/(T[x]||1)-slotCap(s));e+=5000*o*o+(o>0?1:0)}
+    return e};
+  let cur=picks.map(p=>Object.assign({},p)),best=miss(cur);
+  for(let it=0;it<60;it++){
+    let move=null;
+    cur.forEach((p,i)=>{
+      const max=mealById(p.m).t==="snack"?2:2.5;
+      for(const ds of [-0.25,0.25]){
+        const s=Math.round((p.s+ds)*4)/4;if(s<0.5||s>max)continue;
+        const tr=cur.map((q,j)=>j===i?Object.assign({},q,{s}):q),e=miss(tr);
+        if(e<best-1e-9&&(!move||e<move.e))move={tr,e};
+      }
+    });
+    if(!move)break;cur=move.tr;best=move.e;
+  }
+  return cur;
+}
+// How close a day (plus optional picks) is to each target, as % of target
+function hitPct(d,picks){const T=TT(d),t=dayTotal(d),o={};for(const x of "kpcf"){let v=t[x];(picks||[]).forEach(p=>{v+=macros(mealById(p.m))[x]*p.s});o[x]=T[x]?v/T[x]*100:100}return o}
 $("chips").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;S.filter=b.dataset.filter;save();renderLib()});
 $("q").addEventListener("input",renderLib);
 $("src").addEventListener("change",e=>{S.src=e.target.value;save();renderLib()});
@@ -619,12 +791,12 @@ addEventListener("claude:export",e=>e.detail.setRows("#slots",DAYS.flatMap(d=>SL
 
 // ---------- saving ----------
 const KEY="fuelplan.v1";
-let db=null,loaded=false,saveT=null,writing=Promise.resolve();
+let db=null,loaded=false,saveT=null,writing=Promise.resolve(),myDoc="";
 function valid(o){return o&&o.plan&&DAYS.every(d=>o.plan[d])&&o.targets}
 function save(){
   window.claude?.hot?.snapshot?.(()=>clone(S));
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
-  if(db&&loaded){clearTimeout(saveT);saveT=setTimeout(()=>{const body=clone(S);writing=writing.then(()=>db.doc("planner/state").set(body)).then(()=>{$("status").textContent="Saved to your account"}).catch(()=>{$("status").textContent="Couldn't save online. Saved in this browser."})},700)}
+  if(db&&loaded){clearTimeout(saveT);saveT=setTimeout(()=>{const body=clone(S);writing=writing.then(()=>db.doc(myDoc).set(body)).then(()=>{$("status").textContent="Saved to your account"}).catch(()=>{$("status").textContent="Couldn't save online. Saved in this browser."})},700)}
 }
 function boot(data){
   let local=null;try{local=JSON.parse(localStorage.getItem(KEY)||"null")}catch{}
@@ -634,15 +806,26 @@ function boot(data){
   connect();
 }
 async function connect(){
-  db=await window.claude?.use?.("db").catch(()=>null);
-  if(!db){$("status").textContent="Saved in this browser";return}
+  const [d,u]=await Promise.all([window.claude?.use?.("db").catch(()=>null),window.claude?.use?.("user").catch(()=>null)]);
+  const id=u?await u.id().catch(()=>null):null;
+  if(!d||!id){$("status").textContent="Saved in this browser";return}
+  db=d;myDoc="data/users/"+id+"/state";
   $("status").textContent="Loading your plan…";
   const timer=setTimeout(()=>{$("status").textContent="Couldn't reach your saved plan yet. Changes stay in this browser."},10000);
   try{
-    const snap=await db.doc("planner/state").get();
+    let snap=await db.doc(myDoc).get();
+    if(!snap.exists&&snap.metadata&&snap.metadata.fromCache){await new Promise(r=>setTimeout(r,1500));snap=await db.doc(myDoc).get()}
+    if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)throw new Error("offline");
+    let data=snap.exists?snap.data():null,moved=false;
+    if(!data&&await u.isOwner().catch(()=>false)){
+      // one-off move of the owner's plan from the old shared spot into their private one
+      const old=await db.doc("planner/state").get().catch(()=>null);
+      if(old&&old.exists&&valid(old.data())){data=old.data();moved=true}
+    }
     clearTimeout(timer);
-    if(snap.exists&&valid(snap.data())){const keep={day:S.day,slot:S.slot,filter:S.filter,src:S.src};S=fixState(Object.assign(clone(snap.data()),keep));render()}
-    loaded=true;$("status").textContent="Saved to your account";
+    if(data&&valid(data)){const keep={day:S.day,slot:S.slot,filter:S.filter,src:S.src};S=fixState(Object.assign(clone(data),keep));render()}
+    loaded=true;$("status").textContent="Saved to your account (private to you)";
+    if(moved){await db.doc(myDoc).set(clone(S));await db.doc("planner/state").delete().catch(()=>{})}
     window.claude?.hot?.snapshot?.(()=>clone(S));
   }catch{clearTimeout(timer);$("status").textContent="Saved in this browser"}
 }
