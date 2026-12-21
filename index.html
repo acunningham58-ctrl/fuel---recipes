@@ -119,6 +119,7 @@ main{padding:20px 0 48px}
 .kchev{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:999px;background:var(--acc);color:#fff;font-size:14px;transition:transform .15s;flex:none}
 .kitchen[open] .kchev{transform:rotate(180deg)}
 .kitchen summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+.libdd{padding-bottom:0}.libdd[open]{padding-bottom:12px}.libdd>input{width:100%;margin-bottom:8px}.libdd .chips{margin-bottom:8px}.libdd select{width:100%}
 .kitchen .note{margin:0 0 8px;font-size:14px;color:var(--mute)}
 .kadd{display:flex;gap:8px}.kadd input{flex:1}
 .kchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -127,6 +128,15 @@ main{padding:20px 0 48px}
 .kq{font-size:13px;color:var(--mute);margin:0 0 10px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .kq button{min-height:30px;padding:0 10px;border-radius:999px;font-size:13px}
 .kuse{display:inline-block;font-size:12px;font-weight:700;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:999px;padding:1px 8px;margin-top:2px}
+.myfoods .ktitle{display:flex;flex-direction:column;gap:2px}
+.myfoods .note{margin:6px 0 10px;font-size:14px;color:var(--mute)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px 18px}
+.fcol h3,#mymeals h3{font-size:20px;margin-top:6px}
+.kchips.like .kchip{background:#b5476b}
+.kuse.like{color:#b5476b;background:color-mix(in srgb,#b5476b 12%,transparent)}
+.myfoods[open]{grid-column:1/-1}
+#mymeals .picks{grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))}
+#mymeals{margin-top:8px}#mymeals .picks button{min-width:44px;font-size:20px;font-weight:700}
 .kfilter[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .stime{font-weight:400;font-size:.8em;color:var(--mute)}
 .warn{margin:4px 0;padding:6px 10px;border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);border-radius:6px;font-size:.9em}
@@ -204,8 +214,8 @@ section.shop{margin-top:28px}
 <li><b>Fill the day.</b> Tap a meal slot (it turns green), then press <b>+</b> on any meal in the library. Search by name or ingredient, or filter by meal type.</li>
 <li><b>Adjust.</b> Use <b>− / +</b> to change portions. Drag meals between slots or onto another day, or use <i>Move</i> on a phone. <i>Copy this day</i> repeats a day across the week.</li>
 <li><b>Close the gap.</b> The box under the bars shows what's left for the day and suggests meals for your empty slots, aiming for 95–105% of every target. Use <i>Add all</i>, or <i>Other ideas</i> for a different set. Not keen on a meal? Press <i>Swap</i> on it for a similar one.</li>
-<li><b>Use what you've got.</b> Open <i>What's in my kitchen</i> above the meal list and add what's in your cupboard or fridge, like mince, pasta or eggs. Meals that use them get a green tag, <i>Uses what I have</i> shows only those, and the suggestions and <i>Swap</i> pick them first.</li>
-<li><b>Shop.</b> The Lidl list at the bottom adds up the whole week, by aisle. Recipes you've planned on two or more days are listed to batch-cook, and one-day recipes are listed separately. Tick things off as you go.</li>
+<li><b>Add your foods.</b> Open <i>My foods</i> at the top. Add what's in your cupboard or fridge (like mince, pasta or eggs) and the foods you enjoy. <i>Meals you could make</i> lists the best matches, with <b>+</b> to add one straight to your plan. In the meal list, the <i>My foods</i> filter shows only those meals, and the suggestions and <i>Swap</i> pick them first.</li>
+<li><b>Shop.</b> The shopping list at the bottom adds up every ingredient for the whole week into one list, by aisle. Anything in your kitchen list moves to an "Already in your kitchen" section. Recipes you've planned on two or more days are listed to batch-cook, and one-day recipes are listed separately. Tick things off as you go.</li>
 <li><b>Spread it out.</b> Following the Bulls pack, eat every 3–4 hours across six slots (about 8am, 10:30am, 1pm, 4pm, 7pm and 9:30pm). Each slot shows what share of the day it carries. Keep main meals under 30% of your calories and protein and snacks under 20%. A slot over that gets a red note, and the suggestions always stay inside these limits.</li>
 <li><b>Log it.</b> Every recipe has <i>Copy for MyFitnessPal</i>. In MFP go to Recipes → Create a recipe → Enter ingredients manually and paste. Recipes on the website can also use MFP's <i>Add from web</i>.</li>
 <li><b>Keep it safe.</b> Your plan saves in this browser. Use <i>Download backup</i> at the bottom now and then, and <i>Restore</i> to move it to another computer.</li>
@@ -224,6 +234,27 @@ section.shop{margin-top:28px}
 <div class="ctable" id="c-out"></div>
 <div class="ctl" style="margin-top:10px"><button class="go" id="c-use">Use these targets</button><span class="note" id="c-msg"></span></div>
 <p class="note">Uses the Hamilton Bulls nutrition pack. Calories come from the club's height and weight table: rest day = BMR × 1.4, hard training = BMR × 2, light training is halfway between, and match day is set as a high-demand day like hard training. Your goal then adds 10% or takes off 20%. Protein is 2–2.5 g per kg. Fat is 1 g per kg to maintain, 1.25 g to gain and 0.75 g to lose, dropping to 0.5 g per kg on match day and the day before to keep things light. Carbs fill the rest and should land between 3 and 7 g per kg. Match −1 is a carb load at 6 g per kg. These are starting points: adjust them based on how your weight and performance respond.</p>
+</details>
+<details class="panel help myfoods" id="kitchen">
+<summary><span class="ktitle"><h2>My foods <span class="kcount" id="kcount"></span></h2><small class="khint" id="khint">What you've got in and what you like eating</small></span></summary>
+<p class="note">Tell the planner what's in your kitchen and what you enjoy. Meals with those foods get a tag in the meal list, and the suggestions and <i>Swap</i> pick them first.</p>
+<div class="fgrid">
+<div class="fcol">
+<h3>In my kitchen</h3>
+<p class="note">What's in the cupboard or fridge now. These come first, and the shopping list knows you've got them.</p>
+<div class="kadd"><input id="kin" placeholder="e.g. mince, pasta, eggs" aria-label="Add something you have"><button id="kbtn">Add</button></div>
+<div class="kchips" id="kchips"></div>
+<p class="kq" id="kquick"></p>
+</div>
+<div class="fcol">
+<h3>Foods I enjoy</h3>
+<p class="note">What you like eating. Suggestions lean towards meals with these.</p>
+<div class="kadd"><input id="lin" placeholder="e.g. chicken, curry, peanut butter" aria-label="Add a food you enjoy"><button id="lbtn">Add</button></div>
+<div class="kchips like" id="lchips"></div>
+<p class="kq" id="lquick"></p>
+</div>
+</div>
+<div id="mymeals"></div>
 </details>
 </div>
 <div class="grid">
@@ -244,19 +275,15 @@ section.shop{margin-top:28px}
 <aside class="panel lib" aria-label="Meal library">
 <h2>Meals</h2>
 <p class="to" id="addto"></p>
-<details class="kitchen" id="kitchen"><summary><span class="ktitle"><span>What's in my kitchen <span class="kcount" id="kcount"></span></span><small class="khint" id="khint">Tap to add what you've got</small></span><span class="kchev" aria-hidden="true">▾</span></summary>
-<p class="note">Add what you've already got in the cupboard or fridge, like mince, pasta or eggs. Meals that use them get a green tag, and the suggestions and <i>Swap</i> pick them first.</p>
-<div class="kadd"><input id="kin" placeholder="e.g. mince, pasta, eggs" aria-label="Add something you have"><button id="kbtn">Add</button></div>
-<div class="kchips" id="kchips"></div>
-<p class="kq" id="kquick"></p>
-</details>
+<details class="kitchen libdd" id="libdd"><summary><span class="ktitle"><span>Browse all meals</span><small class="khint" id="libhint">Search, filter and add meals</small></span><span class="kchev" aria-hidden="true">▾</span></summary>
 <input type="search" id="q" placeholder="Search meals or ingredients" aria-label="Search meals">
 <div class="chips" id="chips"></div>
 <select id="src" aria-label="Recipe source"></select>
 <p class="to" id="libcount"></p>
 <div class="list" id="list"></div>
-<details class="own">
-<summary>Add your own meal</summary>
+</details>
+<details class="own kitchen">
+<summary><span class="ktitle"><span>Add your own meal</span><small class="khint">Type in a meal and its macros</small></span><span class="kchev" aria-hidden="true">▾</span></summary>
 <div class="ownf">
 <label class="w">Name<input type="text" id="o-n" maxlength="60"></label>
 <label>Type<select id="o-t"><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner">Dinner</option><option value="snack" selected>Snack</option></select></label>
@@ -274,7 +301,7 @@ section.shop{margin-top:28px}
 
 <section class="shop" aria-labelledby="shoph">
 <div class="shead">
-<div><h2 id="shoph">Lidl shopping list</h2><p class="note">Everything in this week's plan, grouped by aisle. Pack counts are rough.</p></div>
+<div><h2 id="shoph">Shopping list</h2><p class="note">Everything in this week's plan added up into one list, grouped by aisle. Recipes are bought for whole batches. Anything in your kitchen list moves to the bottom. Amounts and pack counts are rough.</p></div>
 <div class="ctl"><button id="copylist">Copy list</button><button id="untick">Untick all</button></div>
 </div>
 <div class="aisles" id="shop"></div>
@@ -415,7 +442,7 @@ function fixState(o){
   o.targets=Object.assign(clone(DEF_T),o.targets||{});o.dtype=Object.assign(clone(DEF_DT),o.dtype||{});
   for(const d of DAYS)if(!o.targets[o.dtype[d]])o.dtype[d]="train";
   o.calc=Object.assign(clone(DEF_CALC),o.calc||{});delete o.calc.age;delete o.calc.sex;
-  o.custom=o.custom||[];o.ticks=o.ticks||{};o.pantry=Array.isArray(o.pantry)?o.pantry:[];o.useKitchen=!!o.useKitchen;o.filter=o.filter||"all";o.src=o.src||"";o.v=3;return o;
+  o.custom=o.custom||[];o.ticks=o.ticks||{};o.pantry=Array.isArray(o.pantry)?o.pantry:[];o.likes=Array.isArray(o.likes)?o.likes:[];o.useKitchen=!!o.useKitchen;o.filter=o.filter||"all";o.src=o.src||"";o.v=3;return o;
 }
 const TT = d=>S.targets[S.dtype[d]];
 const dtName = d=>DTYPES.find(x=>x[0]===S.dtype[d])[1];
@@ -496,7 +523,7 @@ function renderDay(){
     // a dropdown: one line when closed (closed by default on phones), the full list when open
     html=`<details class="fill" id="filldd" ${fillOpen?"open":""}><summary><span class="fsum">Still to go: <b>${fmt(rem.k)} kcal</b>, ${r0(Math.max(0,rem.p))}g protein<span class="fmore">, ${r0(Math.max(0,rem.c))}g carbs, ${r0(Math.max(0,rem.f))}g fat</span></span><span class="fbtn">${fillPicks.length?`${fillPicks.length} meal idea${fillPicks.length===1?"":"s"}`:"Ideas"}<span class="fchev" aria-hidden="true">▾</span></span></summary>`+
       (fillPicks.length?`<p class="fh">Suggested to fill the gap:</p><ul class="picks">${fillPicks.map((p,i)=>{const m=mealById(p.m),mm=macros(m);
-        return `<li><span><b>${esc(slotName(p.slot))}:</b> ${esc(m.n)}${p.s!==1?` <b>${p.s}×</b>`:""}${(u=>u.length?` <span class="kuse">uses ${u.map(esc).join(", ")}</span>`:"")(kUses(m))}<br><small>${fmt(mm.k*p.s)} kcal · ${r0(mm.p*p.s)}g P · ${r0(mm.c*p.s)}g C · ${r0(mm.f*p.s)}g F</small></span><button data-fill="${i}">Add</button></li>`}).join("")}</ul>
+        return `<li><span><b>${esc(slotName(p.slot))}:</b> ${esc(m.n)}${p.s!==1?` <b>${p.s}×</b>`:""} ${myTags(m)}<br><small>${fmt(mm.k*p.s)} kcal · ${r0(mm.p*p.s)}g P · ${r0(mm.c*p.s)}g C · ${r0(mm.f*p.s)}g F</small></span><button data-fill="${i}">Add</button></li>`}).join("")}</ul>
         <p class="note">With all of these: ${(()=>{const h=hitPct(d,fillPicks);return MAC.map(([x,n])=>{const v=h[x],ok=Math.abs(v-100)<=5;return `${n} <b class="${ok?"hit":"miss"}">${r0(v)}%${ok?" ✓":v<100?" (under)":" (over)"}</b>`}).join(" · ")})()}<br><small>Target is 95–105% of each.</small></p>
         <div class="ctl"><button class="go" data-fillall>Add all</button><button data-fillshuffle>Other ideas</button></div>`
       :`<p>No good fit in the library right now. Try adding a meal or a bigger portion.</p>`)+`</details>`;
@@ -569,20 +596,51 @@ function kTermRe(term){
 // which of your kitchen items this meal uses
 function kUses(m){if(!S.pantry||!S.pantry.length||!m||m.custom)return [];const t=mealText(m);return S.pantry.filter(p=>kTermRe(p).test(t))}
 // scores get multiplied by this, so meals using more of what you have win ties and near-ties
-const kBoost=m=>{const n=Math.min(3,kUses(m).length);return 1/(1+0.6*n)};
+// foods you enjoy (matched the same way as kitchen items)
+function kLikes(m){if(!S.likes||!S.likes.length||!m||m.custom)return [];const t=mealText(m);return S.likes.filter(p=>kTermRe(p).test(t))}
+// how well a meal fits your foods: kitchen items count double, liked foods count once
+const myScore=m=>2*Math.min(3,kUses(m).length)+Math.min(2,kLikes(m).length);
+const hasMyFoods=()=>!!((S.pantry&&S.pantry.length)||(S.likes&&S.likes.length));
+// scores get multiplied by this, so meals using what you have (and like) win ties and near-ties
+const kBoost=m=>{const n=Math.min(3,kUses(m).length)+0.5*Math.min(2,kLikes(m).length);return 1/(1+0.6*n)};
+const LQUICK=["chicken","beef","salmon","tuna","prawns","eggs","pasta","rice","potatoes","oats","wraps","cheese","yogurt","peanut butter","banana","berries","chocolate","curry","burgers","noodles"];
+const TYPE_N={breakfast:"Breakfast",lunch:"Lunch",dinner:"Dinner",snack:"Snack"};
+function myTags(m){const u=kUses(m),l=kLikes(m).filter(x=>!u.some(y=>kStem(y)===kStem(x)));
+  return (u.length?`<span class="kuse">Uses: ${u.map(esc).join(", ")}</span>`:"")+(l.length?` <span class="kuse like">♥ ${l.map(esc).join(", ")}</span>`:"")}
 function renderKitchen(){
-  const P=S.pantry||[];
-  $("kcount").textContent=P.length?`(${P.length})`:"";
-  // closed: show what's in there, or a nudge to add things
-  $("khint").textContent=P.length?P.slice(0,4).join(", ")+(P.length>4?` +${P.length-4} more`:""):"Tap to add what you've got";
+  const P=S.pantry||[],L=S.likes||[];
+  const n=P.length+L.length;$("kcount").textContent=n?`(${n})`:"";
+  // closed: say what's set, or what this card is for
+  $("khint").textContent=n?[P.length?`In: ${P.slice(0,3).join(", ")}${P.length>3?` +${P.length-3}`:""}`:"",L.length?`Enjoy: ${L.slice(0,3).join(", ")}${L.length>3?` +${L.length-3}`:""}`:""].filter(Boolean).join(" · "):"What you've got in and what you like eating";
   $("kchips").innerHTML=P.map((p,i)=>`<span class="kchip">${esc(p)}<button data-kdel="${i}" aria-label="Remove ${esc(p)}">×</button></span>`).join("");
+  $("lchips").innerHTML=L.map((p,i)=>`<span class="kchip">♥ ${esc(p)}<button data-ldel="${i}" aria-label="Remove ${esc(p)}">×</button></span>`).join("");
   const q=KQUICK.filter(x=>!P.some(p=>kStem(p)===kStem(x)));
   $("kquick").innerHTML=q.length?`Quick add: ${q.map(x=>`<button data-kadd="${esc(x)}">${esc(x)}</button>`).join("")}`:"";
+  const lq=LQUICK.filter(x=>!L.some(p=>kStem(p)===kStem(x)));
+  $("lquick").innerHTML=lq.length?`Quick add: ${lq.map(x=>`<button data-ladd="${esc(x)}">${esc(x)}</button>`).join("")}`:"";
+  // meals you could make: best matches for your foods, one tap to add to today's plan
+  if(!n){$("mymeals").innerHTML="";return}
+  const ranked=ALL().filter(m=>!m.custom&&macros(m).k>150).map(m=>[m,myScore(m)]).filter(x=>x[1]>0)
+    .sort((a,b)=>b[1]-a[1]||macros(b[0]).p/macros(b[0]).k-macros(a[0]).p/macros(a[0]).k);
+  // a mix across the day: the best 2 of each meal type first, then the next best of anything
+  const top=[],seenN=new Set(),take=x=>{const k=x[0].n.toLowerCase();if(seenN.has(k)||top.length>=8)return;seenN.add(k);top.push(x[0])};
+  for(const ty of ["breakfast","lunch","dinner","snack"])ranked.filter(x=>x[0].t===ty).slice(0,2).forEach(take);
+  ranked.forEach(take);
+  $("mymeals").innerHTML=`<h3>Meals you could make</h3><p class="note">Best matches for your foods. <b>+</b> adds one to ${DAYN[S.day]}'s plan in the right meal slot.</p>`+
+    (top.length?`<ul class="picks">${top.map(m=>{const mm=macros(m);return `<li><span><b>${TYPE_N[m.t]||""}:</b> ${esc(m.n)} ${myTags(m)}<br><small>${fmt(mm.k)} kcal · ${r0(mm.p)}g P · ${r0(mm.c)}g C · ${r0(mm.f)}g F</small></span><button data-myadd="${esc(m.id)}" aria-label="Add ${esc(m.n)} to ${DAYN[S.day]}">+</button></li>`}).join("")}</ul>`:`<p class="note">No meals match those yet. Try adding something more common, like chicken or rice.</p>`);
 }
-function addPantry(txt){
+function addPantry(txt,list){
+  list=list||"pantry";
   const items=txt.split(/[,;\n]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);
   if(!items.length)return;
-  change(()=>{for(const it of items)if(!S.pantry.some(p=>kStem(p)===kStem(it)))S.pantry.push(it)});
+  change(()=>{const arr=S[list];for(const it of items)if(!arr.some(p=>kStem(p)===kStem(it)))arr.push(it)});
+}
+// add a meal from "Meals you could make" to the selected day, in a slot of the right type
+function addMyMeal(id){
+  const m=mealById(id);if(!m)return;
+  let slot=slotType(S.slot)===m.t?S.slot:null;
+  if(!slot){const cands=SLOTS.filter(x=>x[2]===m.t).map(x=>x[0]);slot=cands.find(s=>!S.plan[S.day][s].length)||cands[0]||S.slot}
+  S.slot=slot;addItem(id);
 }
 function renderLib(){
   renderKitchen();
@@ -590,7 +648,7 @@ function renderLib(){
   $("addto").innerHTML=`Adding to <b>${DAYN[S.day]} · ${sel[1]}</b>. Tap a different meal slot to change.`;
   const F=[["all","All"],["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["snack","Snacks"],["mine","Mine"]];
   $("chips").innerHTML=F.map(([k,n])=>`<button data-filter="${k}" aria-pressed="${S.filter===k}">${n}</button>`).join("")+
-    (S.pantry.length?`<button data-kitchen aria-pressed="${!!S.useKitchen}" class="kfilter">Uses what I have</button>`:"");
+    (hasMyFoods()?`<button data-kitchen aria-pressed="${!!S.useKitchen}" class="kfilter">My foods</button>`:"");
   const q=$("q").value.trim().toLowerCase();
   const srcEl=$("src");
   if(srcEl.options.length<2)srcEl.innerHTML=`<option value="">All sources</option><option value="basic">Fuel plan basics</option>`+BOOKS.map(b=>`<option>${esc(b)}</option>`).join("");
@@ -598,12 +656,13 @@ function renderLib(){
   const srcOk=m=>!S.src||(S.src==="basic"?!m.book&&!m.custom:m.book===S.src);
   const hay=m=>(m.n+" "+(m.ing||[]).map(([i])=>ING[i].n).join(" ")+" "+(m.lines||[]).join(" ")+" "+(m.tags||[]).join(" ")).toLowerCase();
   let list=ALL().filter(m=>(S.filter==="all"||(S.filter==="mine"?m.custom:m.t===S.filter))&&srcOk(m)&&(!q||q.split(/\s+/).every(w=>hay(m).includes(w))));
-  if(S.useKitchen&&S.pantry.length){list=list.map(m=>[m,kUses(m).length]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
+  if(S.useKitchen&&hasMyFoods()){list=list.map(m=>[m,myScore(m)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
   $("libcount").textContent=`${list.length} meal${list.length===1?"":"s"}`;
+  $("libhint").textContent=`${list.length} meal${list.length===1?"":"s"}${S.filter!=="all"?` · ${(F.find(f=>f[0]===S.filter)||["",""])[1].toLowerCase()}`:""}${S.useKitchen&&hasMyFoods()?" · my foods":""} · tap to search and add`;
   const mfpBtn=m=>`<button data-mfp="${esc(m.id)}" style="min-height:30px">Copy for MyFitnessPal</button>`;
   $("list").innerHTML=list.length?list.map(m=>`<div class="meal" draggable="true" data-meal="${esc(m.id)}">
     <span class="in">${esc(m.n)}</span><button class="add" data-add="${esc(m.id)}" aria-label="Add ${esc(m.n)}">+</button>
-    ${macLine(macros(m))}${(u=>u.length?`<span class="kuse">Uses: ${u.map(esc).join(", ")}</span>`:"")(kUses(m))}
+    ${macLine(macros(m))}${myTags(m)}
     ${m.custom?`<span class="ing">Your meal · <button data-delcustom="${esc(m.id)}" style="min-height:30px">Delete</button></span>`
      :m.book?`<span class="ing">${esc(m.book)}${m.page?`, p.${m.page}`:""}${m.url?` · <a href="${esc(m.url)}" target="_blank" rel="noopener">open on site</a>`:""} · makes ${m.serves}${m.est?" · macros estimated":""}${m.tags.includes("check macros")?" · book's macros look off, check the page":""} · ${mfpBtn(m)} <button data-rec style="min-height:30px" aria-expanded="false">Recipe</button></span>
        <div class="rec" hidden><b>Ingredients (makes ${m.serves})</b><ul>${m.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul><b>Method</b><ol>${m.method.map(l=>`<li>${esc(l)}</li>`).join("")}</ol>${m.time?`<p>${esc(m.time)}</p>`:""}</div>`
@@ -618,23 +677,108 @@ function mfpText(m){
     return `${q} ${q===1?one:many} (${r0(gr*q)} g)`}).join("\n");
 }
 function qtyText(i,q){const g=ING[i];if(g.u==="g"||g.u==="ml")return r0(q)+(g.u==="g"?"g":"ml");const n=+q.toFixed(2);return g.u==="each"?(n===.5?"½":n+"×"):n+" "+g.u+(n===1?"":"s")}
+// ---------- reading recipe ingredient lines for the shopping list ----------
+// Turns lines like "2 tins kidney beans, drained (480 g)" or "150 g frozen mixed berries" into an amount, a name and an aisle.
+const FRAC={"½":.5,"¼":.25,"¾":.75,"⅓":1/3,"⅔":2/3};
+function parseQty(t){t=t.trim();if(FRAC[t]!=null)return FRAC[t];let m=t.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(m)return +m[1]+m[2]/m[3];m=t.match(/^(\d+)\/(\d+)$/);if(m)return m[1]/m[2];return parseFloat(t)}
+const SPOON=/^(tsp|tbsp|teaspoons?|tablespoons?|pinch(es)?|dash(es)?|sprinkles?|sprays?|splash(es)?|drizzles?|squeezes?|squirts?|to taste|few)\b\.?\s*(of\s+)?/i;
+const STAPLE_START=/^(salt|black pepper|pepper\b|low[- ]?cal(orie)? (cooking )?spray|cooking spray|fry ?light|spray oil|water\b|ice\b|dash|pinch|sprinkle|splash|drizzle)/i;
+const COUNTU=/^(tins?|cans?|jars?|packs?|packets?|pouch(es)?|bags?|slices?|cloves?|sachets?|scoops?|cups?|tubs?|pots?|bunch(es)?|heads?|fillets?|handfuls?|balls?|sheets?|rashers?|thighs?|breasts?|steaks?|sticks?|bottles?|cartons?)\b\s*(of\s+)?/i;
+const ADJ=/\b(large|medium|small|fresh|freshly|chopped|diced|sliced|grated|minced|crushed|cooked|uncooked|raw|drained|rinsed|finely|roughly|thinly|boneless|skinless|ripe|lean|optional|halved|peeled|cubed|shredded|torn|beaten|melted|softened|warm|cold|hot|heaped|level|about|approx\.?)\b/gi;
+function cleanName(s){
+  s=s.replace(/\([^)]*\)/g," ").split(/,| - | – /)[0].replace(/\s+(and|&)\s+\d.*$/,"").replace(/\s+or\s+.*$/,"").replace(/\s+(with|mixed with|made up with|plus)\s+.*$/i,"").replace(/\bto serve\b|\bfor (the )?\w+$/gi,"");
+  return s.replace(/\s+/g," ").trim();
+}
+// same thing written different ways in different recipes -> one shopping line
+const SHOP_ALIAS={"oat":"porridge oat","rolled oat":"porridge oat","porridge":"porridge oat","frozen berry":"frozen mixed berry","tuna in water":"tuna chunk in water","tuna chunk":"tuna chunk in water","tuna":"tuna chunk in water","chicken breast":"chicken breast fillet","chicken breast fillet":"chicken breast fillet","red lentil":"dried red lentil","egg":"large egg","bagel":"plain bagel","pasta shape":"pasta","dried pasta":"pasta","beef mince":"5% fat beef mince","5% beef mince":"5% fat beef mince","lean beef mince":"5% fat beef mince","semi skimmed milk":"semi skimmed milk","milk":"semi skimmed milk","greek yogurt":"0% greek yogurt","fat free greek yogurt":"0% greek yogurt","banana":"banana","apple":"apple","onion":"onion","red onion":"red onion","tortilla wrap":"tortilla wrap","wrap":"tortilla wrap","large tortilla wrap":"tortilla wrap","basmati rice":"basmati rice","rice":"basmati rice","honey":"honey","peanut butter":"peanut butter","whey":"whey protein","vanilla whey":"vanilla whey protein"};
+function shopKey(name){
+  const k=name.toLowerCase().replace(ADJ," ").replace(/[^a-z0-9% ]/g," ").replace(/\s+/g," ").trim().split(" ").map(w=>/ies$/.test(w)&&w.length>4?w.slice(0,-3)+"y":/oes$/.test(w)?w.slice(0,-2):w.length>3&&/[^s]s$/.test(w)?w.slice(0,-1):w).join(" ");
+  return SHOP_ALIAS[k]||k;
+}
+function aisleOf(n,unit){
+  n=n.toLowerCase();
+  if(/frozen/.test(n))return "Frozen";
+  if(/butternut|sweet potato/.test(n))return "Fruit & veg";
+  if(/^(tins?|cans?|jars?|sachets?|scoops?)$/i.test(unit)||/\b(tinned|canned|stock|gravy|sauce|paste|seasoning|powder|spice|passata|pur[eé]e|ketchup|mayo|mustard|vinegar|oil\b|honey|syrup|jam\b|spread|peanut butter|nut butter|almond butter|coconut milk|noodle|pasta|spaghetti|penne|rice\b|oats?\b|flour|sugar|sweetener|cocoa|chocolate|granola|cereal|flakes|lentil|chickpea|beans?\b|quinoa|couscous|whey|nuts?\b|almonds|cashews|peanuts|seeds|raisins|dates|stuffing|crisps|crackers|biscuit|biscoff|baking|vanilla|cinnamon|cumin|paprika|curry|tortilla chips)\b/.test(n)&&!/\b(fresh|baked beans? on toast)\b/.test(n)){
+    if(/\b(fresh pasta|fresh noodles)\b/.test(n))return "Dairy & eggs";
+    if(/\bgreen beans?\b|\bbroad beans?\b|\brunner beans?\b/.test(n))return "Fruit & veg";
+    return "Cupboard";
+  }
+  if(/(chicken|beef|mince|steak|pork|bacon|\bham\b|gammon|sausage|turkey|salmon|tuna|prawn|\bcod\b|haddock|\bfish\b|mackerel|chorizo|lamb|meatball|salami|pepperoni|duck|pancetta)/.test(n))return "Meat & fish";
+  if(/(milk|yog|skyr|cheese|cheddar|mozzarella|feta|halloumi|parmesan|quark|\beggs?\b|egg white|butter\b|cream|cr[eè]me|fromage|kefir|custard|hummus|houmous|tofu)/.test(n))return "Dairy & eggs";
+  if(/(bread|bagel|\bwraps?\b|tortilla|pitta|pita|\brolls?\b|\bbuns?\b|croissant|brioche|naan|english muffin|crumpet|\bthins\b|sub roll|baguette|ciabatta)/.test(n))return "Bakery";
+  if(/(juice|\bsquash\b|cola|lemonade|energy drink|sports drink|\bcoffee\b|\btea\b|coconut water)/.test(n))return "Drinks";
+  if(/(onion|garlic|pepper|tomato|potato|spinach|broccoli|carrot|lettuce|cucumber|avocado|banana|apple|berr|lemon|lime|orange|mushroom|courgette|aubergine|kale|cabbage|beetroot|celery|leek|pak choi|mango|pineapple|grape|kiwi|pear|peach|coriander|parsley|basil|\bmint\b|ginger|chilli|sweetcorn|salad|rocket|sprout|cauliflower|\bpeas?\b|asparagus|radish|fruit|plum|cherr|melon|veg|herb|spring onion|shallot|chive|watercress|edamame)/.test(n))return "Fruit & veg";
+  return "Cupboard";
+}
+function parseLine(line){
+  let s=String(line).trim();if(!s)return null;
+  const par=s.match(/\((?:about |approx\.? |~)?(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b[^)]*\)/i);
+  s=s.replace(/\([^)]*\)/g," ").replace(/\s+/g," ").trim();
+  if(STAPLE_START.test(s))return {staple:true,name:cleanName(s.replace(SPOON,""))};
+  const m=s.match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[½¼¾⅓⅔])\s*(?:x\s+)?(.*)$/i);
+  if(!m)return {staple:true,name:cleanName(s.replace(SPOON,""))};
+  let qty=parseQty(m[1]),rest=m[2];
+  const um=rest.match(/^(kg|g|grams?|ml|millilitres?|l|litres?|liters?)\b\.?\s*(of\s+)?(.*)$/i);
+  if(um){const u=um[1].toLowerCase(),isKg=u==="kg",isL=/^l/.test(u),isMl=/^m/.test(u);const name=cleanName(um[3]);if(!name)return null;
+    return {name,g:isMl||isL?0:qty*(isKg?1000:1),ml:isMl?qty:isL?qty*1000:0}}
+  if(SPOON.test(rest))return {staple:true,name:cleanName(rest.replace(SPOON,""))};
+  let unit="";const cu=rest.match(COUNTU);
+  if(cu){unit=cu[1].toLowerCase();rest=rest.slice(cu[0].length)}
+  const name=cleanName(rest);if(!name)return null;
+  return {name,n:qty,unit,pg:par&&/g$/i.test(par[2])?+par[1]*(par[2].toLowerCase()==="kg"?1000:1):0};
+}
+const fmtW=(v,u)=>v>=1000?(Math.round(v/100)/10)+(u==="g"?" kg":" L"):(v>=100?Math.round(v/5)*5:Math.round(v))+" "+u;
+const plural=(n,w)=>!w?"":n>1&&!/s$/.test(w)?(/(ch|sh|x)$/.test(w)?w+"es":w+"s"):w;
+const haveIt=name=>S.pantry&&S.pantry.length&&S.pantry.some(p=>kTermRe(p).test(name.toLowerCase()));
 function renderShop(){
   const tot={},custom={},books={},bookDays={};
   for(const d of DAYS)for(const [s] of SLOTS)for(const it of S.plan[d][s]){const m=mealById(it.m);if(!m)continue;if(m.custom){custom[m.n]=(custom[m.n]||0)+it.s;continue}if(m.book){books[m.id]=(books[m.id]||0)+it.s;(bookDays[m.id]=bookDays[m.id]||new Set()).add(d);continue}for(const [i,q] of m.ing)tot[i]=(tot[i]||0)+q*it.s}
-  const aisles={};
-  for(const [i,q] of Object.entries(tot)){const g=ING[i];(aisles[g.a]=aisles[g.a]||[]).push([i,q])}
+  // website/cookbook recipes: buy for whole batches, then add every ingredient into one list
+  const ingKey={};for(const i in ING)ingKey[shopKey(ING[i].n)]=i;
+  const extra={},staples={};
+  for(const id in books){
+    const m=mealById(id),batches=Math.max(1,Math.ceil(books[id]/(m.serves||1)-0.01));
+    for(const line of m.lines||[]){
+      const r=parseLine(line);if(!r||!r.name)continue;
+      const key=shopKey(r.name);if(!key)continue;
+      if(/^(cold |boiling |hot |warm |tap )?water$|^ice( cube)?$/.test(key))continue;   // not something to buy
+      if(r.staple){if(!staples[key])staples[key]={name:r.name,from:new Set()};staples[key].from.add(m.n);continue}
+      // same thing as a basic-meal ingredient (chicken breast fillets, bananas...)? add it to that line
+      const ii=ingKey[key];
+      if(ii){const u=ING[ii].u;
+        if((u==="g"&&r.g)||(u==="ml"&&r.ml)){tot[ii]=(tot[ii]||0)+(r.g||r.ml)*batches;continue}
+        if(r.n&&!r.g&&!r.ml&&(u==="each"?!r.unit:r.unit&&r.unit.replace(/e?s$/,"").replace(/^tin$/,"can")===u)){tot[ii]=(tot[ii]||0)+r.n*batches;continue}
+      }
+      const e=extra[key]||(extra[key]={name:r.name,aisle:aisleOf(r.name,r.unit||""),g:0,ml:0,cnt:{},from:new Set()});
+      e.g+=(r.g||0)*batches;e.ml+=(r.ml||0)*batches;
+      if(r.n){const u=r.unit||"";e.cnt[u]=(e.cnt[u]||0)+r.n*batches}
+      e.from.add(m.n);
+    }
+  }
+  const rows=[];   // {aisle, name, amt, tick, have, from}
+  for(const [i,q] of Object.entries(tot)){const g=ING[i],packs=Math.max(1,Math.ceil(q/g.pk-0.05)),amt=g.u==="g"||g.u==="ml"?fmtW(q,g.u):(n=>n+" "+(g.u==="each"?"":plural(n,g.u)))(Math.ceil(q*2)/2);
+    rows.push({aisle:g.a,name:g.n,amt:`${amt.trim()} · ${packs} × ${g.pl}`,tick:i,have:haveIt(g.n)})}
+  for(const key in extra){const e=extra[key],parts=[];
+    if(e.g)parts.push(fmtW(e.g,"g"));if(e.ml)parts.push(fmtW(e.ml,"ml"));
+    for(const u in e.cnt){const n=Math.ceil(e.cnt[u]*2)/2;parts.push(n+(u?" "+plural(n,u):""))}
+    rows.push({aisle:e.aisle,name:e.name.charAt(0).toUpperCase()+e.name.slice(1),amt:parts.join(" + ")||"some",tick:"x:"+key,have:haveIt(e.name),from:[...e.from]})}
   const order=["Meat & fish","Dairy & eggs","Fruit & veg","Bakery","Cupboard","Frozen","Drinks"];
-  let html=order.filter(a=>aisles[a]).map(a=>`<div class="aisle"><h3>${a}</h3><ul>${aisles[a].sort((x,y)=>ING[x[0]].n.localeCompare(ING[y[0]].n)).map(([i,q])=>{
-    const g=ING[i],packs=Math.max(1,Math.ceil(q/g.pk-0.05)),amt=g.u==="g"||g.u==="ml"?(q>=1000?(q/1000).toFixed(1)+(g.u==="g"?" kg":" L"):r0(q)+" "+g.u):(Math.ceil(q*2)/2)+" "+(g.u==="each"?"":g.u+"s");
-    const done=!!S.ticks[i];
-    return `<li class="${done?"done":""}"><label><input type="checkbox" data-tick="${i}" ${done?"checked":""}><span>${esc(g.n)}</span><span class="q">${esc(amt.trim())} · ${packs} × ${esc(g.pl)}</span></label></li>`}).join("")}</ul></div>`).join("");
+  const li=r=>{const done=!!S.ticks[r.tick];return `<li class="${done?"done":""}"><label><input type="checkbox" data-tick="${esc(r.tick)}" ${done?"checked":""}><span>${esc(r.name)}</span><span class="q">${esc(r.amt)}</span></label>${r.from&&r.from.length?`<p class="bl">For ${esc(r.from.slice(0,3).join(", "))}${r.from.length>3?` +${r.from.length-3} more`:""}</p>`:""}</li>`};
+  const buy=rows.filter(r=>!r.have),have=rows.filter(r=>r.have);
+  let html=order.map(a=>{const rs=buy.filter(r=>r.aisle===a).sort((x,y)=>x.name.localeCompare(y.name));return rs.length?`<div class="aisle"><h3>${a}</h3><ul>${rs.map(li).join("")}</ul></div>`:""}).join("");
+  // a staple that's already on the list as a proper amount doesn't need repeating
+  const listed=new Set(rows.map(r=>shopKey(r.name)));
+  const st=Object.entries(staples).filter(([k])=>!listed.has(k)).map(([,v])=>v).sort((x,y)=>x.name.localeCompare(y.name));
+  if(st.length)html+=`<div class="aisle"><h3>Cupboard staples (check you have)</h3><ul>${st.map(x=>li({name:x.name.charAt(0).toUpperCase()+x.name.slice(1),amt:"small amounts",tick:"s:"+shopKey(x.name)})).join("")}</ul></div>`;
+  if(have.length)html+=`<div class="aisle havek"><h3>Already in your kitchen</h3><p class="bl">From your kitchen list. Check you've got enough.</p><ul>${have.sort((x,y)=>x.name.localeCompare(y.name)).map(li).join("")}</ul></div>`;
   const cn=Object.keys(custom);
   if(cn.length)html+=`<div class="aisle"><h3>Your own meals</h3><ul>${cn.map(n=>`<li><label><span></span><span>${esc(n)}</span><span class="q">${custom[n]} servings</span></label></li>`).join("")}</ul></div>`;
   // recipes planned on 2+ days are worth batch-cooking; one-day recipes are listed separately so their shopping isn't missed
   const bk=Object.keys(books),batch=bk.filter(id=>bookDays[id].size>1),once=bk.filter(id=>bookDays[id].size<=1);
   const dayList=id=>DAYS.filter(d=>bookDays[id].has(d)).join(", ");
   const recLi=(id,isBatch)=>{const m=mealById(id),p=+books[id].toFixed(2),n=Math.ceil(p/m.serves-0.01),done=!!S.ticks["r:"+id];
-    return `<li class="${done?"done":""}"><label><input type="checkbox" data-tick="r:${esc(id)}" ${done?"checked":""}><span>${esc(m.n)}</span><span class="q">${isBatch?`${bookDays[id].size} days (${dayList(id)})`:dayList(id)} · ${p} portion${p===1?"":"s"} · cook ${n}× (makes ${m.serves})</span></label><p class="bl">${m.lines.map(esc).join(" · ")}</p></li>`};
+    return `<li class="${done?"done":""}"><label><input type="checkbox" data-tick="r:${esc(id)}" ${done?"checked":""}><span>${esc(m.n)}</span><span class="q">${isBatch?`${bookDays[id].size} days (${dayList(id)})`:dayList(id)} · ${p} portion${p===1?"":"s"} · cook ${n}× (makes ${m.serves})</span></label></li>`};
   if(batch.length)html+=`<div class="aisle bookshop"><h3>Batch-cook (planned on 2+ days)</h3><ul>${batch.map(id=>recLi(id,true)).join("")}</ul></div>`;
   if(once.length)html+=`<div class="aisle bookshop"><h3>Cook once this week</h3><ul>${once.map(id=>recLi(id,false)).join("")}</ul></div>`;
   $("shop").innerHTML=html||`<p class="empty">The plan is empty.</p>`;
@@ -720,8 +864,8 @@ let fillOpen=!(window.matchMedia&&matchMedia("(max-width: 700px)").matches);
 function fillGap(d,seed){
   const used=new Set();let best=null,bw=1e9;const base=spreadOver(d).length;
   // with kitchen items set, look at every good combination and keep the one using the most of them
-  const useK=S.pantry&&S.pantry.length;let bestHit=null,bestK=-1;
-  const kCount=p=>p.reduce((a,x)=>a+kUses(mealById(x.m)).length,0);
+  const useK=hasMyFoods();let bestHit=null,bestK=-1;
+  const kCount=p=>p.reduce((a,x)=>a+myScore(mealById(x.m)),0);
   for(let i=0;i<16;i++){
     const sd=seed===0&&i===0?0:seed*31+i+1,p=fillGap1(d,sd),key=p.map(x=>x.m).sort().join();
     if(used.has(key))continue;used.add(key);
@@ -825,11 +969,18 @@ function tunePicks(d,picks){
 // How close a day (plus optional picks) is to each target, as % of target
 function hitPct(d,picks){const T=TT(d),t=dayTotal(d),o={};for(const x of "kpcf"){let v=t[x];(picks||[]).forEach(p=>{v+=macros(mealById(p.m))[x]*p.s});o[x]=T[x]?v/T[x]*100:100}return o}
 $("chips").addEventListener("click",e=>{if(e.target.closest("[data-kitchen]")){S.useKitchen=!S.useKitchen;save();renderLib();return}const b=e.target.closest("[data-filter]");if(!b)return;S.filter=b.dataset.filter;save();renderLib()});
+// meal list dropdown: closed on phones, open on bigger screens to start with
+$("libdd").open=!(window.matchMedia&&matchMedia("(max-width: 700px)").matches);
 $("kbtn").onclick=()=>{addPantry($("kin").value);$("kin").value="";$("kin").focus()};
 $("kin").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("kbtn").click()}});
+$("lbtn").onclick=()=>{addPantry($("lin").value,"likes");$("lin").value="";$("lin").focus()};
+$("lin").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("lbtn").click()}});
 $("kitchen").addEventListener("click",e=>{
-  const d=e.target.closest("[data-kdel]");if(d){const i=+d.dataset.kdel;change(()=>{S.pantry.splice(i,1);if(!S.pantry.length)S.useKitchen=false});return}
-  const a=e.target.closest("[data-kadd]");if(a)addPantry(a.dataset.kadd);
+  const d=e.target.closest("[data-kdel]");if(d){const i=+d.dataset.kdel;change(()=>{S.pantry.splice(i,1);if(!hasMyFoods())S.useKitchen=false});return}
+  const ld=e.target.closest("[data-ldel]");if(ld){const i=+ld.dataset.ldel;change(()=>{S.likes.splice(i,1);if(!hasMyFoods())S.useKitchen=false});return}
+  const a=e.target.closest("[data-kadd]");if(a){addPantry(a.dataset.kadd,"pantry");return}
+  const la=e.target.closest("[data-ladd]");if(la){addPantry(la.dataset.ladd,"likes");return}
+  const ma=e.target.closest("[data-myadd]");if(ma){addMyMeal(ma.dataset.myadd);ma.textContent="✓";return}
 });
 $("q").addEventListener("input",renderLib);
 $("src").addEventListener("change",e=>{S.src=e.target.value;save();renderLib()});
