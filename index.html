@@ -113,7 +113,12 @@ main{padding:20px 0 48px}
 .recbtn:hover{color:var(--acc)}.recbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .item .rec{margin-top:6px}
 .kitchen{margin:8px 0 10px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px}
-.kitchen summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:6px}
+.kitchen summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none}
+.kitchen summary::-webkit-details-marker{display:none}
+.ktitle{display:flex;flex-direction:column}.khint{font-weight:400;font-size:13px;color:var(--mute)}
+.kchev{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:999px;background:var(--acc);color:#fff;font-size:14px;transition:transform .15s;flex:none}
+.kitchen[open] .kchev{transform:rotate(180deg)}
+.kitchen summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
 .kitchen .note{margin:0 0 8px;font-size:14px;color:var(--mute)}
 .kadd{display:flex;gap:8px}.kadd input{flex:1}
 .kchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -239,7 +244,7 @@ section.shop{margin-top:28px}
 <aside class="panel lib" aria-label="Meal library">
 <h2>Meals</h2>
 <p class="to" id="addto"></p>
-<details class="kitchen" id="kitchen"><summary>What's in my kitchen <span class="kcount" id="kcount"></span></summary>
+<details class="kitchen" id="kitchen"><summary><span class="ktitle"><span>What's in my kitchen <span class="kcount" id="kcount"></span></span><small class="khint" id="khint">Tap to add what you've got</small></span><span class="kchev" aria-hidden="true">▾</span></summary>
 <p class="note">Add what you've already got in the cupboard or fridge, like mince, pasta or eggs. Meals that use them get a green tag, and the suggestions and <i>Swap</i> pick them first.</p>
 <div class="kadd"><input id="kin" placeholder="e.g. mince, pasta, eggs" aria-label="Add something you have"><button id="kbtn">Add</button></div>
 <div class="kchips" id="kchips"></div>
@@ -568,6 +573,8 @@ const kBoost=m=>{const n=Math.min(3,kUses(m).length);return 1/(1+0.6*n)};
 function renderKitchen(){
   const P=S.pantry||[];
   $("kcount").textContent=P.length?`(${P.length})`:"";
+  // closed: show what's in there, or a nudge to add things
+  $("khint").textContent=P.length?P.slice(0,4).join(", ")+(P.length>4?` +${P.length-4} more`:""):"Tap to add what you've got";
   $("kchips").innerHTML=P.map((p,i)=>`<span class="kchip">${esc(p)}<button data-kdel="${i}" aria-label="Remove ${esc(p)}">×</button></span>`).join("");
   const q=KQUICK.filter(x=>!P.some(p=>kStem(p)===kStem(x)));
   $("kquick").innerHTML=q.length?`Quick add: ${q.map(x=>`<button data-kadd="${esc(x)}">${esc(x)}</button>`).join("")}`:"";
@@ -580,7 +587,7 @@ function addPantry(txt){
 function renderLib(){
   renderKitchen();
   const sel=SLOTS.find(x=>x[0]===S.slot);
-  $("addto").innerHTML=`Adding to <b>${DAYN[S.day]} · ${sel[1]}</b>. Tap a slot on the left to change.`;
+  $("addto").innerHTML=`Adding to <b>${DAYN[S.day]} · ${sel[1]}</b>. Tap a different meal slot to change.`;
   const F=[["all","All"],["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["snack","Snacks"],["mine","Mine"]];
   $("chips").innerHTML=F.map(([k,n])=>`<button data-filter="${k}" aria-pressed="${S.filter===k}">${n}</button>`).join("")+
     (S.pantry.length?`<button data-kitchen aria-pressed="${!!S.useKitchen}" class="kfilter">Uses what I have</button>`:"");
