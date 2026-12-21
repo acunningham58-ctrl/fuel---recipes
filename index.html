@@ -102,6 +102,9 @@ main{padding:20px 0 48px}
 .picks small{color:var(--mute);font-variant-numeric:tabular-nums}
 .picks button{min-height:36px}
 .hit{color:#1a7f37}.miss{color:var(--acc)}
+.recbtn{background:none;border:0;padding:0;min-height:0;font:inherit;font-weight:700;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.recbtn:hover{color:var(--acc)}.recbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.item .rec{margin-top:6px}
 .stime{font-weight:400;font-size:.8em;color:var(--mute)}
 .warn{margin:4px 0;padding:6px 10px;border-left:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:6px;font-size:.9em}
 .intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:14px;margin-bottom:20px;align-items:start}
@@ -392,6 +395,10 @@ const esc = s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":
 const r0 = n=>Math.round(n), fmt = n=>Math.round(n).toLocaleString("en-GB");
 const clone = o=>JSON.parse(JSON.stringify(o));
 
+// method steps for the basic meals (the same ones the website's recipe pages use)
+const BASIC_STEPS = {"porridge":["Cook the oats with the milk for 4-5 minutes, stirring.","Take off the heat and stir in the whey.","Top with sliced banana and honey."],"eggs":["Toast the bread and butter it.","Scramble, fry or poach the eggs.","Serve with a glass of orange juice."],"bagelpb":["Toast the bagels.","Spread with peanut butter.","Top with sliced banana and a drizzle of honey."],"skyrbowl":["Spoon the skyr into a bowl.","Add the granola and defrosted berries.","Drizzle with honey."],"cereal":["Pour the bran flakes into a bowl.","Add milk and sliced banana."],"bowl":["Slice the chicken and cook in the oil for 6-8 minutes until cooked through.","Microwave the rice pouch and the veg.","Serve everything together in a bowl."],"tunapasta":["Boil the pasta for 10-12 minutes and drain.","Warm the passata, stir in the tuna and pasta.","Top with grated cheddar."],"wraps":["Cook the chicken and slice it.","Fill the wraps with chicken, grated cheese and sliced avocado.","Roll up and toast in a dry pan if you like."],"jacket":["Prick the potato and microwave for 8-10 minutes, or bake for an hour at 200C.","Split open and fill with tuna.","Top with grated cheddar."],"chickpea":["Cook and slice the chicken.","Microwave the rice and the peppers.","Mix with the drained chickpeas and olive oil."],"chilli":["Brown the mince in a pan.","Add the passata and drained kidney beans, season with chilli and cumin, simmer 15 minutes.","Serve over boiled rice."],"bolognese":["Brown the mince in a pan.","Add the passata and simmer 15 minutes.","Serve over boiled spaghetti with grated cheddar."],"salmon":["Bake the salmon at 200C for 12-15 minutes.","Boil the potatoes for 15 minutes and the broccoli for 4.","Serve with the butter on the potatoes."],"fajitas":["Slice the chicken and fry with the peppers and onions and fajita seasoning.","Warm the wraps.","Fill with the chicken mix and grated cheese."],"traybake":["Cube the sweet potato and chicken, toss with oil and seasoning.","Roast at 200C for 25 minutes, adding the broccoli for the last 10.","Serve."],"shake":["Shake the whey with the milk.","Have with a banana."],"ricecakes":["Spread the rice cakes with peanut butter.","Top with jam."],"yogurt":["Spoon the skyr into a bowl.","Top with defrosted berries and honey."],"fruitnuts":["Slice the apple.","Have with a handful of mixed nuts."],"cottage":["Spread the cottage cheese over the rice cakes.","Season with black pepper."],"prebagel":["Toast the bagel.","Drizzle with honey.","Have with a banana 60-90 minutes before training."],"toastpb":["Toast the bread.","Spread with peanut butter."]};
+const SITE_URL = "https://acunningham58-ctrl.github.io/fuel---recipes/";
+
 // ---------- maths ----------
 const mealById = id=>MEALS.find(m=>m.id===id)||BOOK.find(m=>m.id===id)||S.custom.find(m=>m.id===id);
 const ALL = ()=>[...MEALS,...BOOK,...S.custom];
@@ -475,10 +482,34 @@ function renderDay(){
   }).join("");
   $("copyto").innerHTML=`<option value="">Choose…</option><option value="all">Every other day</option>`+DAYS.filter(x=>x!==d).map(x=>`<option value="${x}">${DAYN[x]}</option>`).join("");
 }
+// ---------- recipe inside the plan ----------
+const openRec=new Set();   // which planned meals have their recipe open
+const onSite=/github\.io$|netlify\.app$/.test(location.hostname);
+function recUrl(m){
+  if(m.custom)return "";
+  const u=m.url||(BASIC_STEPS[m.id]?"recipes/"+m.id+".html":"");
+  if(!u)return "";
+  return /^https:\/\//.test(u)?u:(onSite?u:SITE_URL+u);
+}
+function recPanel(it){
+  const m=mealById(it.m);if(!m)return "";
+  const url=recUrl(m),link=url?`<p><a href="${esc(url)}" target="_blank" rel="noopener">Open the full recipe page</a></p>`:"";
+  if(m.custom)return `<p>This is one of your own meals, so there's no recipe saved for it.</p>`;
+  if(m.book){
+    return `<p>You're having <b>${it.s}×</b> a portion. The recipe below makes ${m.serves}${m.serves>1?`, so batch-cook it and keep the rest`:""}.</p>
+      <b>Ingredients (whole recipe, makes ${m.serves})</b><ul>${m.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>
+      ${m.method.length?`<b>Method</b><ol>${m.method.map(l=>`<li>${esc(l)}</li>`).join("")}</ol>`:""}${m.time?`<p>${esc(m.time)}</p>`:""}${link}`;
+  }
+  const steps=BASIC_STEPS[m.id]||[];
+  return `<b>Ingredients for your ${it.s}× portion</b><ul>${m.ing.map(([i,q])=>`<li>${esc(qtyText(i,q*it.s))} ${esc(ING[i].n.toLowerCase())}</li>`).join("")}</ul>
+    ${steps.length?`<b>Method</b><ol>${steps.map(l=>`<li>${esc(l)}</li>`).join("")}</ol>`:""}${link}`;
+}
 function itemHTML(it,s,i){
   const m=mealById(it.m);if(!m)return "";
+  const open=openRec.has(S.day+"|"+s+"|"+i);
   return `<div class="item" draggable="true" data-s="${s}" data-i="${i}">
-    <div class="it"><span class="in">${esc(m.n)}</span>${macLine(itemMac(it))}</div>
+    <div class="it"><button class="in recbtn" data-act="rec" aria-expanded="${open}" title="Show the recipe">${esc(m.n)} <span class="rarr" aria-hidden="true">${open?"▾":"▸"}</span></button>${macLine(itemMac(it))}</div>
+    <div class="rec" ${open?"":"hidden"}>${open?recPanel(it):""}</div>
     <div class="ctl"><button data-act="swap" title="Swap for a similar meal" aria-label="Swap ${esc(m.n)} for a similar meal">Swap</button><button data-act="minus" aria-label="Smaller portion">−</button><span class="sv">${it.s}×</span><button data-act="plus" aria-label="Bigger portion">+</button><button data-act="more" aria-expanded="false">Move</button><button data-act="del" aria-label="Remove ${esc(m.n)}">Remove</button></div>
     <div class="more" hidden><select data-f="day" aria-label="Day">${DAYS.map(x=>`<option ${x===S.day?"selected":""}>${x}</option>`).join("")}</select><select data-f="slot" aria-label="Slot">${SLOTS.map(([k,n])=>`<option value="${k}" ${k===s?"selected":""}>${n}</option>`).join("")}</select><button data-act="move">Move</button><button data-act="dup">Copy there</button></div>
   </div>`;
@@ -539,6 +570,7 @@ $("slots").addEventListener("click",e=>{
   const btn=e.target.closest("button[data-act]"),item=e.target.closest(".item"),slot=e.target.closest(".slot");
   if(btn&&item){
     const s=item.dataset.s,i=+item.dataset.i,arr=S.plan[S.day][s],a=btn.dataset.act;
+    if(a==="rec"){const k=S.day+"|"+s+"|"+i,r=item.querySelector(".rec");if(openRec.has(k))openRec.delete(k);else openRec.add(k);const op=openRec.has(k);r.innerHTML=op?recPanel(arr[i]):"";r.hidden=!op;btn.setAttribute("aria-expanded",op);btn.querySelector(".rarr").textContent=op?"▾":"▸";return}
     if(a==="swap"){const nx=swapFor(S.day,s,i);if(nx)change(()=>{arr[i]=nx});else alert("No other similar meals in your recipes for this slot.");}
     else if(a==="minus")change(()=>{arr[i].s=Math.max(.25,+(arr[i].s-(arr[i].s>1?.5:.25)).toFixed(2))});
     else if(a==="plus")change(()=>{arr[i].s=Math.min(4,+(arr[i].s+(arr[i].s>=1?.5:.25)).toFixed(2))});
