@@ -111,7 +111,7 @@ main{padding:20px 0 48px}
 .protbar{margin:12px 0;display:grid;gap:8px}.protbar .dh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
 .pktag{margin-left:4px;border-style:dashed}
 .pklist{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}.pklist .miss{color:var(--warn)}
-.packs .ctl{flex-wrap:wrap}
+.packs .ctl{flex-wrap:wrap}.balctl{flex-wrap:wrap;align-items:center;margin-top:8px}.need{margin:4px 0 8px;font-style:italic}
 .lotag{display:inline-block;font-size:13px;font-weight:700;border:1.5px solid var(--acc);border-radius:999px;padding:1px 10px;justify-self:start}
 .batchp{grid-column:1/-1;font-size:14px;border-top:1px solid var(--line);padding-top:6px;cursor:auto;display:grid;gap:8px}
 .batchp p{margin:0}.bday{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 6px}
@@ -400,6 +400,8 @@ const ING = {
   nuts:{n:"Mixed nuts",u:"g",per:100,k:617,p:20,c:13,f:54,a:"Cupboard",pk:200,pl:"200 g bag"},
   chickpea:{n:"Chickpeas (drained)",u:"g",per:100,k:120,p:7,c:16,f:2.5,a:"Cupboard",pk:240,pl:"400 g can"},
   cereal:{n:"Bran flakes",u:"g",per:100,k:355,p:10,c:67,f:2.5,a:"Cupboard",pk:500,pl:"500 g box"},
+  rasp:{n:"Frozen raspberries",u:"g",per:100,k:34,p:1.3,c:5.3,f:.3,a:"Frozen",pk:500,pl:"500 g bag"},
+  wmilk:{n:"Whole milk",u:"ml",per:100,k:63,p:3.4,c:4.7,f:3.6,a:"Dairy & eggs",pk:2272,pl:"4 pint"},
 };
 const MEALS = [
   {id:"porridge",n:"Protein porridge with banana & honey",t:"breakfast",ing:[["oats",100],["milk",300],["whey",1],["banana",1],["honey",15]]},
@@ -411,6 +413,7 @@ const MEALS = [
   {id:"tunapasta",n:"Tuna tomato pasta with cheddar",t:"lunch",ing:[["pasta",125],["tuna",1],["passata",200],["cheddar",30]]},
   {id:"wraps",n:"Chicken, cheese & avocado wraps",t:"lunch",ing:[["wrap",2],["chicken",150],["cheddar",30],["avo",.5]]},
   {id:"jacket",n:"Jacket potato, tuna & cheese",t:"lunch",ing:[["potato",400],["tuna",1],["cheddar",30]]},
+  {id:"oatslunch",n:"Overnight oats with raspberries & nuts",t:"breakfast",ing:[["oats",105],["nuts",35],["rasp",80],["whey",1],["wmilk",250]]},   // Andrew's own recipe
   {id:"chickpea",n:"Chickpea & chicken rice salad",t:"lunch",ing:[["chicken",120],["chickpea",120],["pouch",1],["peppers",100],["oil",10]]},
   {id:"chilli",n:"Beef chilli & rice",t:"dinner",ing:[["mince",200],["beans",120],["passata",200],["rice",100]]},
   {id:"bolognese",n:"Spaghetti bolognese",t:"dinner",ing:[["pasta",150],["mince",150],["passata",250],["cheddar",20]]},
@@ -497,7 +500,8 @@ const r0 = n=>Math.round(n), fmt = n=>Math.round(n).toLocaleString("en-GB");
 const clone = o=>JSON.parse(JSON.stringify(o));
 
 // method steps for the basic meals (the same ones the website's recipe pages use)
-const BASIC_STEPS = {"porridge":["Cook the oats with the milk for 4-5 minutes, stirring.","Take off the heat and stir in the whey.","Top with sliced banana and honey."],"eggs":["Toast the bread and butter it.","Scramble, fry or poach the eggs.","Serve with a glass of orange juice."],"bagelpb":["Toast the bagels.","Spread with peanut butter.","Top with sliced banana and a drizzle of honey."],"skyrbowl":["Spoon the skyr into a bowl.","Add the granola and defrosted berries.","Drizzle with honey."],"cereal":["Pour the bran flakes into a bowl.","Add milk and sliced banana."],"bowl":["Slice the chicken and cook in the oil for 6-8 minutes until cooked through.","Microwave the rice pouch and the veg.","Serve everything together in a bowl."],"tunapasta":["Boil the pasta for 10-12 minutes and drain.","Warm the passata, stir in the tuna and pasta.","Top with grated cheddar."],"wraps":["Cook the chicken and slice it.","Fill the wraps with chicken, grated cheese and sliced avocado.","Roll up and toast in a dry pan if you like."],"jacket":["Prick the potato and microwave for 8-10 minutes, or bake for an hour at 200C.","Split open and fill with tuna.","Top with grated cheddar."],"chickpea":["Cook and slice the chicken.","Microwave the rice and the peppers.","Mix with the drained chickpeas and olive oil."],"chilli":["Brown the mince in a pan.","Add the passata and drained kidney beans, season with chilli and cumin, simmer 15 minutes.","Serve over boiled rice."],"bolognese":["Brown the mince in a pan.","Add the passata and simmer 15 minutes.","Serve over boiled spaghetti with grated cheddar."],"salmon":["Bake the salmon at 200C for 12-15 minutes.","Boil the potatoes for 15 minutes and the broccoli for 4.","Serve with the butter on the potatoes."],"fajitas":["Slice the chicken and fry with the peppers and onions and fajita seasoning.","Warm the wraps.","Fill with the chicken mix and grated cheese."],"traybake":["Cube the sweet potato and chicken, toss with oil and seasoning.","Roast at 200C for 25 minutes, adding the broccoli for the last 10.","Serve."],"shake":["Shake the whey with the milk.","Have with a banana."],"ricecakes":["Spread the rice cakes with peanut butter.","Top with jam."],"yogurt":["Spoon the skyr into a bowl.","Top with defrosted berries and honey."],"fruitnuts":["Slice the apple.","Have with a handful of mixed nuts."],"cottage":["Spread the cottage cheese over the rice cakes.","Season with black pepper."],"prebagel":["Toast the bagel.","Drizzle with honey.","Have with a banana 60-90 minutes before training."],"toastpb":["Toast the bread.","Spread with peanut butter."]};
+const NO_PAGE = new Set(["oatslunch"]);   // no recipe page on the website for these
+const BASIC_STEPS = {"oatslunch":["The night before, stir the oats, whey and milk together in a jar or tub until there are no dry lumps.","Add the frozen raspberries and the nuts on top (or stir them through).","Lid on and into the fridge overnight. If it's too thick in the morning, stir in a splash more milk.","Make three at once for three breakfasts. They keep 3 days in the fridge."],"porridge":["Cook the oats with the milk for 4-5 minutes, stirring.","Take off the heat and stir in the whey.","Top with sliced banana and honey."],"eggs":["Toast the bread and butter it.","Scramble, fry or poach the eggs.","Serve with a glass of orange juice."],"bagelpb":["Toast the bagels.","Spread with peanut butter.","Top with sliced banana and a drizzle of honey."],"skyrbowl":["Spoon the skyr into a bowl.","Add the granola and defrosted berries.","Drizzle with honey."],"cereal":["Pour the bran flakes into a bowl.","Add milk and sliced banana."],"bowl":["Slice the chicken and cook in the oil for 6-8 minutes until cooked through.","Microwave the rice pouch and the veg.","Serve everything together in a bowl."],"tunapasta":["Boil the pasta for 10-12 minutes and drain.","Warm the passata, stir in the tuna and pasta.","Top with grated cheddar."],"wraps":["Cook the chicken and slice it.","Fill the wraps with chicken, grated cheese and sliced avocado.","Roll up and toast in a dry pan if you like."],"jacket":["Prick the potato and microwave for 8-10 minutes, or bake for an hour at 200C.","Split open and fill with tuna.","Top with grated cheddar."],"chickpea":["Cook and slice the chicken.","Microwave the rice and the peppers.","Mix with the drained chickpeas and olive oil."],"chilli":["Brown the mince in a pan.","Add the passata and drained kidney beans, season with chilli and cumin, simmer 15 minutes.","Serve over boiled rice."],"bolognese":["Brown the mince in a pan.","Add the passata and simmer 15 minutes.","Serve over boiled spaghetti with grated cheddar."],"salmon":["Bake the salmon at 200C for 12-15 minutes.","Boil the potatoes for 15 minutes and the broccoli for 4.","Serve with the butter on the potatoes."],"fajitas":["Slice the chicken and fry with the peppers and onions and fajita seasoning.","Warm the wraps.","Fill with the chicken mix and grated cheese."],"traybake":["Cube the sweet potato and chicken, toss with oil and seasoning.","Roast at 200C for 25 minutes, adding the broccoli for the last 10.","Serve."],"shake":["Shake the whey with the milk.","Have with a banana."],"ricecakes":["Spread the rice cakes with peanut butter.","Top with jam."],"yogurt":["Spoon the skyr into a bowl.","Top with defrosted berries and honey."],"fruitnuts":["Slice the apple.","Have with a handful of mixed nuts."],"cottage":["Spread the cottage cheese over the rice cakes.","Season with black pepper."],"prebagel":["Toast the bagel.","Drizzle with honey.","Have with a banana 60-90 minutes before training."],"toastpb":["Toast the bread.","Spread with peanut butter."]};
 const SITE_URL = "https://acunningham58-ctrl.github.io/fuel---recipes/";
 
 // ---------- maths ----------
@@ -518,7 +522,7 @@ const slotName = s=>SLOTS.find(x=>x[0]===s)[1];
 
 // ---------- undo ----------
 const hist=[];let myMsg=null;
-function change(fn){hist.push(JSON.stringify(S));if(hist.length>40)hist.shift();myMsg=null;fn();save();render()}
+function change(fn){hist.push(JSON.stringify(S));if(hist.length>40)hist.shift();myMsg=null;balMsg="";fn();save();render()}
 $("undo").onclick=()=>{if(!hist.length)return;myMsg=null;const keepDay=S.day;S=JSON.parse(hist.pop());S.day=keepDay;save();render()};
 addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$("undo").click()}});
 
@@ -571,6 +575,7 @@ function renderDay(){
         <div class="ctl"><button class="go" data-fillall>Add all</button><button data-fillshuffle>Other ideas</button></div>`
       :`<p>No good fit in the library right now. Try adding a meal or a bigger portion.</p>`)+`</details>`;
   }
+  html+=`<div class="ctl balctl"><button class="go" data-balday>Balance ${DAYN[d]}</button><button data-balweek>Balance the whole week</button><span class="note">Tunes portions and swaps snacks to get calories, protein, carbs and fat all within 5%. Pack dinners and leftovers stay as they are.</span></div>${balMsg?`<p class="mfmsg">${esc(balMsg)}</p>`:""}`;
   $("hint").innerHTML=html;renderProt();
   const dd=$("filldd");if(dd)dd.addEventListener("toggle",()=>{fillOpen=dd.open});
   // slots
@@ -841,12 +846,60 @@ function scaleLine(l,f){
   return l.replace(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[½¼¾⅓⅔])(\s*)(kg|g|ml|l)?\b/i,(all,q,sp,u)=>{const v=parseQty(q)*f;return u?(u.toLowerCase()==="g"||u.toLowerCase()==="ml"?g5(v):Math.round(v*10)/10)+sp+u:fm(v)+sp})
     .replace(/\((about |approx\.? )?(\d+(?:\.\d+)?)\s*(g|ml)\b/i,(all,a,q,u)=>`(${a||""}${g5(+q*f)} ${u}`);
 }
+// ---------- balance: get a day within 5% of calories, protein, carbs and fat ----------
+// Pack-planned dinners and their leftovers keep their portions (they set how much meat you buy).
+// Everything else gets its portion tuned, then snacks are swapped (or added) to close what's left.
+const BW={k:3,p:2.5,c:2,f:1};
+function dayErr(d){
+  const T=TT(d),t=dayTotal(d);let e=0;
+  for(const x of "kpcf"){const v=(t[x]-T[x])/(T[x]||1);e+=BW[x]*v*v*(Math.abs(v)>0.05?6:1)}
+  for(const o of spreadOver(d))e+=20*(o.pct-slotCap(o.s))**2;   // keep the Bulls spread: no one meal too big
+  return e;
+}
+const dayOk=d=>{const h=hitPct(d);return [..."kpcf"].every(x=>Math.abs(h[x]-100)<=5)};
+function balanceDay(d){
+  // pack dinners, leftovers and your own oats recipe keep their amounts
+  const fixedIt=it=>!!(it.lo||it.pk||it.m==="oatslunch"),SV=[0.5,0.75,1,1.25,1.5,1.75,2,2.25,2.5];
+  const tune=()=>{for(let pass=0;pass<4;pass++){let moved=false;
+    for(const [s,,type] of SLOTS)for(const it of S.plan[d][s]){if(fixedIt(it)||!mealById(it.m))continue;
+      const was=it.s;let best=was,be=dayErr(d);for(const v of SV){if(type==="snack"&&v>2)continue;it.s=v;const e=dayErr(d);if(e<be-1e-9){be=e;best=v}}
+      it.s=best;if(best!==was)moved=true}
+    if(!moved)break}};
+  tune();
+  if(!dayOk(d)){
+    const snacks=ALL().filter(m=>m.t==="snack"&&!m.custom&&macros(m).k>=80);
+    for(let round=0;round<3&&!dayOk(d);round++)for(const s of ["pre","s2","s1"]){
+      if(dayOk(d))break;
+      const arr=S.plan[d][s],idx=arr.findIndex(it=>!fixedIt(it)),orig=idx>=0?arr[idx]:null;
+      const used=new Set(SLOTS.flatMap(([x])=>S.plan[d][x].map(y=>y.m)));
+      let best=null,be=dayErr(d);
+      for(const m of snacks){if(used.has(m.id))continue;
+        for(const v of [0.5,0.75,1,1.25,1.5,2]){const it={m:m.id,s:v};
+          // swap the snack that's there
+          if(idx>=0){arr[idx]=it;const e=dayErr(d)*kBoost(m)**0.2;if(e<be-1e-9){be=e;best={it,add:false}}arr[idx]=orig}
+          // or add a second one alongside it (two at most per snack slot)
+          if(arr.length<2){arr.push(it);const e=dayErr(d)*kBoost(m)**0.2*1.05;if(e<be-1e-9){be=e;best={it,add:true}}arr.pop()}}}
+      if(best){if(best.add||idx<0)arr.push(best.it);else arr[idx]=best.it;tune()}
+    }
+  }
+  return dayOk(d);
+}
+function balanceWeek(){let n=0;for(const d of DAYS)if(balanceDay(d))n++;return n}
+// ingredients a recipe needs that aren't on the shopping list (spoonfuls, salt, spices, things in your kitchen list)
+function notOnList(m){
+  if(!m||!m.lines)return [];
+  const out=[];for(const l of m.lines){const r=parseLine(l);if(!r||!r.name)continue;const key=shopKey(r.name);
+    if(/^(cold |boiling |hot |warm |tap )?water$|^ice( cube)?$/.test(key))continue;
+    if(r.staple||haveIt(r.name))out.push(l.replace(/\s*\([^)]*\)/g,"").trim())}
+  return out;
+}
+const needNote=m=>{const n=notOnList(m);return n.length?`<p class="note need">Not on the shopping list, so you'll need to get these if you don't have them in: ${esc(n.join(", "))}.</p>`:""};
 // ---------- recipe inside the plan ----------
 const openRec=new Set();   // which planned meals have their recipe open
 const onSite=/github\.io$|netlify\.app$/.test(location.hostname);
 function recUrl(m){
   if(m.custom)return "";
-  const u=m.url||(BASIC_STEPS[m.id]?"recipes/"+m.id+".html":"");
+  const u=m.url||(BASIC_STEPS[m.id]&&!NO_PAGE.has(m.id)?"recipes/"+m.id+".html":"");
   if(!u)return "";
   return /^https:\/\//.test(u)?u:(onSite?u:SITE_URL+u);
 }
@@ -859,12 +912,12 @@ function recPanel(it,slot){recSlot=slot||recSlot;
   if(m.book&&it.pk){
     const LO=leftoversOf(S.day,recSlot,it.m),bs=+(it.s+LO.reduce((a,x)=>a+x.it.s,0)).toFixed(2),f=bs/(m.serves||1);
     return `<p>You're cooking <b>${bs} portions</b>: ${it.s}× tonight${LO.length?` and ${LO.map(x=>`${x.it.s}× for ${DAYN[x.d]}'s ${slotName(x.s).toLowerCase()}`).join(", ")}`:""}. The recipe makes ${m.serves}, so the amounts below are scaled to fit.</p>
-      <b>Ingredients for ${bs} portions</b><ul>${m.lines.map(l=>`<li>${esc(scaleLine(l,f))}</li>`).join("")}</ul>
+      <b>Ingredients for ${bs} portions</b><ul>${m.lines.map(l=>`<li>${esc(scaleLine(l,f))}</li>`).join("")}</ul>${needNote(m)}
       ${m.method.length?`<b>Method</b><ol>${m.method.map(l=>`<li>${esc(l)}</li>`).join("")}</ol>`:""}${m.time?`<p>${esc(m.time)}</p>`:""}${link}`;
   }
   if(m.book){
     return `<p>You're having <b>${it.s}×</b> a portion. The recipe below makes ${m.serves}${m.serves>1?`, so batch-cook it and keep the rest`:""}.</p>
-      <b>Ingredients (whole recipe, makes ${m.serves})</b><ul>${m.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>
+      <b>Ingredients (whole recipe, makes ${m.serves})</b><ul>${m.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>${needNote(m)}
       ${m.method.length?`<b>Method</b><ol>${m.method.map(l=>`<li>${esc(l)}</li>`).join("")}</ol>`:""}${m.time?`<p>${esc(m.time)}</p>`:""}${link}`;
   }
   const steps=BASIC_STEPS[m.id]||[];
@@ -1179,8 +1232,8 @@ $("protbar").addEventListener("click",e=>{
   if(pd){packMsg="";change(()=>{S.packs.splice(+pd.dataset.pkdel,1)});return}
   if(e.target.closest("[data-pkadd]")){const t=$("pk-t").value,g=+$("pk-g").value;if(S.packs.length>=8){packMsg="Eight packs is the most.";renderDay();return}packMsg="";change(()=>{S.packs.push({t,g})});return}
   if(e.target.closest("[data-pkpreset]")){packMsg="";change(()=>{S.packs=[{t:"mince",g:500},{t:"chicken",g:1000}]});return}
-  if(e.target.closest("[data-pkplan]")){let r=null;change(()=>{r=planPacks()});
-    packMsg=r?`Planned your lunches and dinners from your packs.${r.added?` They ran short, so I added another ${fmtW(r.added.g,"g")} ${pkName(r.added.t).toLowerCase()} pack.`:""}${r.fillers?` ${r.fillers} dinner${r.fillers===1?" is":"s are"} veggie to fill the gap.`:""} Undo puts the old week back.`:"";renderDay();return}
+  if(e.target.closest("[data-pkplan]")){let r=null,n=0;change(()=>{r=planPacks();if(r)n=balanceWeek()});
+    packMsg=r?`Planned your lunches and dinners from your packs, then balanced the days: ${n} of 7 are within 5% on calories, protein, carbs and fat.${r.added?` They ran short, so I added another ${fmtW(r.added.g,"g")} ${pkName(r.added.t).toLowerCase()} pack.`:""}${r.fillers?` ${r.fillers} dinner${r.fillers===1?" is":"s are"} veggie to fill the gap.`:""} Undo puts the old week back.`:"";renderDay();return}
   if(e.target.closest("[data-protfit]")){let n=0;change(()=>{n=fitProteins()});protMsg=n?`Swapped ${n} meal${n===1?"":"s"}. Undo if you don't like them.`:"No better matches found.";renderProt()}
 });
 $("protbar").addEventListener("change",e=>{if(e.target.id==="pk-t"){const g=PACKT[e.target.value].def;$("pk-g").value=String(g)}});
@@ -1188,7 +1241,11 @@ $("hint").addEventListener("click",e=>{
   const one=e.target.closest("[data-fill]");
   if(one){const p=fillPicks[+one.dataset.fill];if(p)change(()=>S.plan[S.day][p.slot].push({m:p.m,s:p.s}));return}
   if(e.target.closest("[data-fillall]")){const ps=fillPicks.slice();change(()=>{for(const p of ps)S.plan[S.day][p.slot].push({m:p.m,s:p.s})});return}
-  if(e.target.closest("[data-fillshuffle]")){fillSeed++;renderDay()}
+  if(e.target.closest("[data-fillshuffle]")){fillSeed++;renderDay();return}
+  if(e.target.closest("[data-balday]")){let ok=false;const d=S.day;change(()=>{ok=balanceDay(d)});
+    const h=hitPct(d);balMsg=ok?`${DAYN[d]} is now within 5% on everything ✓ Undo puts it back.`:`Closest I could get: calories ${r0(h.k)}%, protein ${r0(h.p)}%, carbs ${r0(h.c)}%, fat ${r0(h.f)}%. Try swapping a meal or changing a pack dinner's portion.`;renderDay();return}
+  if(e.target.closest("[data-balweek]")){let n=0;change(()=>{n=balanceWeek()});
+    balMsg=`${n} of 7 days are now within 5% on everything.${n<7?` Still off: ${DAYS.filter(x=>!dayOk(x)).join(", ")}.`:" ✓"} Undo puts the week back.`;renderDay();return}
 });
 
 // ---------- gap filler ----------
@@ -1234,7 +1291,7 @@ const slotType=s=>(SLOTS.find(x=>x[0]===s)||[])[2]||"snack";
 const slotCap=s=>slotType(s)==="snack"?0.20:0.30;
 function slotTotals(d,picks){const o={};for(const [s] of SLOTS)o[s]=sumItems(S.plan[d][s]);(picks||[]).forEach(p=>{const mm=macros(mealById(p.m));for(const x of "kpcf")o[p.slot][x]+=mm[x]*p.s});return o}
 function spreadOver(d,picks){const T=TT(d),o=slotTotals(d,picks),out=[];for(const [s] of SLOTS){const c=slotCap(s);for(const x of "kp"){const pct=o[s][x]/(T[x]||1);if(pct>c+1e-9)out.push({s,x,pct})}}return out}
-let fillPicks=[],fillSeed=0;
+let fillPicks=[],fillSeed=0,balMsg="";
 // suggestions dropdown starts closed on phones, open on bigger screens; after that it remembers what you chose
 let fillOpen=!(window.matchMedia&&matchMedia("(max-width: 700px)").matches);
 // Tries several combinations and returns the first that lands every target within ±5% (or the closest one found).
