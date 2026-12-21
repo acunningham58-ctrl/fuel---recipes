@@ -3,6 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* Team password screen: only on the public sites (Netlify, GitHub). Not real security, just keeps casual visitors out. */
+(function(){
+  var H="e098cd5a4c1ac2dace4cb44a41a7ae36107726245b5695a9676ff17b8fa807c1";
+  if(!/netlify\.app$|github\.io$/.test(location.hostname)&&location.search.indexOf("gatetest")<0)return;
+  try{if(localStorage.getItem("fuelGate")===H)return}catch(e){}
+  document.documentElement.className+=" locked";
+  var st=document.createElement("style");
+  st.textContent="html.locked body>*:not(#gate){display:none!important}"+
+    "#gate{position:fixed;inset:0;display:grid;place-items:center;background:#3A557C;box-shadow:inset 0 6px 0 #5B794F;font-family:Inter,system-ui,sans-serif;padding:20px;z-index:99}"+
+    "#gate form{background:#fff;color:#1b2533;border-radius:16px;padding:28px 24px;width:min(360px,100%);box-shadow:0 10px 30px #0004}"+
+    "#gate h1{font-family:'Barlow Condensed',Inter,sans-serif;font-size:40px;margin:0 0 4px;color:#3A557C}"+
+    "#gate p{margin:0 0 14px;color:#4a5566}"+
+    "#gate input{width:100%;box-sizing:border-box;font-size:18px;padding:12px;border:1px solid #c7d0dc;border-radius:10px;margin-bottom:12px}"+
+    "#gate button{width:100%;font-size:18px;font-weight:700;padding:12px;border:0;border-radius:10px;background:#5B794F;color:#fff;cursor:pointer}"+
+    "#gate .err{color:#c0392b;margin:12px 0 0}";
+  document.head.appendChild(st);
+  function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2)}).join("")})}
+  function show(){
+    var d=document.createElement("div");d.id="gate";
+    d.innerHTML='<form><h1>Fuel plan</h1><p>Enter the team password to open the planner.</p><input type="password" autocomplete="current-password" aria-label="Password" placeholder="Password"><button type="submit">Open</button><p class="err" hidden>That\'s not right. Try again.</p></form>';
+    document.body.appendChild(d);
+    var f=d.querySelector("form"),i=d.querySelector("input");i.focus();
+    f.onsubmit=function(e){e.preventDefault();
+      sha(i.value.replace(/\s+/g,"").toLowerCase()).then(function(x){
+        if(x===H){try{localStorage.setItem("fuelGate",H)}catch(e){}document.documentElement.className=document.documentElement.className.replace(/\s*locked/g,"");d.remove()}
+        else{d.querySelector(".err").hidden=false;i.value="";i.focus()}})};
+  }
+  if(document.body)show();else document.addEventListener("DOMContentLoaded",show);
+})();
+</script>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#3A557C"><meta name="apple-mobile-web-app-title" content="Fuel plan"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <title>Fuel plan</title>
 <meta name="claude:search" content="A weekly meal planner for a high-calorie sports diet built from budget supermarket foods. Pick a day, drag meals between slots and days, change portions, swap from a meal library or add your own, and watch calories, protein, carbs and fat fill against daily targets. Training, work and off day targets, rugby nutrition tips per meal, a searchable cookbook recipe library with copy to MyFitnessPal, and a ticked weekly shopping list with batch-cook amounts. Like a macro tracker or meal prep planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -812,6 +844,10 @@ function renderShop(){
   const cn=Object.keys(custom);
   if(cn.length)html+=`<div class="aisle"><h3>Your own meals</h3><ul>${cn.map(n=>`<li><label><span></span><span>${esc(n)}</span><span class="q">${custom[n]} servings</span></label></li>`).join("")}</ul></div>`;
   $("shop").innerHTML=html||`<p class="empty">The plan is empty.</p>`;
+  // share the finished list with the health hub (same site, same browser)
+  try{const items=[];for(const a of order)for(const r of buy.filter(r=>r.aisle===a).sort((x,y)=>x.name.localeCompare(y.name)))items.push({a,n:r.name,q:r.amt,t:r.tick});
+    for(const x of st)items.push({a:"Cupboard staples",n:x.name.charAt(0).toUpperCase()+x.name.slice(1),q:"small amounts",t:"s:"+shopKey(x.name)});
+    localStorage.setItem("fuelplan.shop",JSON.stringify({at:Date.now(),items}))}catch(e){}
 }
 
 // ---------- actions ----------
