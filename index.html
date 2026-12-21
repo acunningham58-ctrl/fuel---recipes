@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f7f9f8,#0e1416);--card:light-dark(#fff,#162024);--ink:light-dark(#10201f,#e9f1ef);--mute:light-dark(#5b6b69,#9fb2ae);--line:light-dark(#dbe4e1,#2a3a3e);--band:#0f4c5c;--bandInk:#eaf6f3;--acc:#f2542d;--p:#2364aa;--c:#e8962e;--f:#c1446d;--k:light-dark(#10201f,#e9f1ef);--sel:light-dark(#fff1ec,#2b1d18)}
+:root{color-scheme:light dark;--bg:light-dark(#f5f7fa,#0f1520);--card:light-dark(#fff,#172130);--ink:light-dark(#14202f,#e8eef6);--mute:light-dark(#5a6678,#a3b0c2);--line:light-dark(#d9e0e9,#2a3648);--band:#3A557C;--bandInk:#ffffff;--acc:#5B794F;--warn:light-dark(#c0392b,#ff7a6b);--p:#2364aa;--c:#e8962e;--f:#c1446d;--k:light-dark(#14202f,#e8eef6);--sel:light-dark(#eef4ea,#1d2a1c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -21,12 +21,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 button.go{background:var(--acc);border-color:var(--acc);color:#fff}
 input,select{min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card)}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
-header{background:var(--band);color:var(--bandInk);padding:22px 0 0}
+header{background:var(--band);color:var(--bandInk);padding:22px 0 0;box-shadow:inset 0 5px 0 var(--acc)}
+.sub{margin:2px 0 6px;font-size:14px;color:#dbe5f2}
 .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
 header h1{font-size:clamp(36px,6vw,52px)}
-.tg{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:600;color:#cfe7e1}
+.tg{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:600;color:#dbe5f2}
 .tg b{font-family:"Barlow Condensed",sans-serif;font-size:26px;color:#fff;margin-right:4px}
-details.targets summary{cursor:pointer;color:#cfe7e1;font-weight:600;min-height:44px;display:flex;align-items:center}
+details.targets summary{cursor:pointer;color:#dbe5f2;font-weight:600;min-height:44px;display:flex;align-items:center}
 details.targets[open]{flex-basis:100%}
 .tgform{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding-bottom:12px;max-width:640px}
 .tgform label{display:grid;gap:4px;font-size:14px}
@@ -36,7 +37,7 @@ details.targets[open]{flex-basis:100%}
 .day{flex:1 0 96px;scroll-snap-align:start;display:grid;gap:4px;text-align:left;background:#ffffff12;border:2px solid transparent;color:var(--bandInk);border-radius:12px 12px 0 0;padding:8px 10px 10px;min-height:72px}
 .day:hover{border-color:#ffffff55}
 .day[aria-current=true]{background:var(--bg);color:var(--ink)}
-.day.over{border-color:var(--acc)}
+.day.over{border-color:var(--warn)}
 .day .dn{font-family:"Barlow Condensed",sans-serif;font-size:22px;line-height:1}
 .day .dk{font-size:13px;opacity:.85}
 .mini{height:5px;border-radius:3px;background:#ffffff30;overflow:hidden}
@@ -53,7 +54,7 @@ main{padding:20px 0 48px}
 .bar i{display:block;height:100%;border-radius:7px}
 .tval{font-variant-numeric:tabular-nums;font-size:14px;text-align:right;white-space:nowrap}
 .tval small{display:block;color:var(--mute)}
-.tval .o{color:var(--acc);font-weight:700}
+.tval .o{color:var(--warn);font-weight:700}
 .hint{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--sel);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
 .hint p{margin:0;font-size:14px}
 .slots{display:grid;gap:12px;margin-top:16px}
@@ -101,12 +102,12 @@ main{padding:20px 0 48px}
 .picks li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:6px 10px}
 .picks small{color:var(--mute);font-variant-numeric:tabular-nums}
 .picks button{min-height:36px}
-.hit{color:#1a7f37}.miss{color:var(--acc)}
+.hit{color:#1a7f37}.miss{color:var(--warn)}
 .recbtn{background:none;border:0;padding:0;min-height:0;font:inherit;font-weight:700;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .recbtn:hover{color:var(--acc)}.recbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .item .rec{margin-top:6px}
 .stime{font-weight:400;font-size:.8em;color:var(--mute)}
-.warn{margin:4px 0;padding:6px 10px;border-left:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:6px;font-size:.9em}
+.warn{margin:4px 0;padding:6px 10px;border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);border-radius:6px;font-size:.9em}
 .intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:14px;margin-bottom:20px;align-items:start}
 .help summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px}
 .help summary::-webkit-details-marker{display:none}
@@ -138,7 +139,7 @@ section.shop{margin-top:28px}
 .aisle .q{font-size:13px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
 .aisle li.done span{text-decoration:line-through;color:var(--mute)}
 .note{font-size:13px;color:var(--mute);margin:0}
-.status{font-size:13px;color:#cfe7e1}
+.status{font-size:13px;color:#dbe5f2}
 .undo{background:transparent;color:#fff;border-color:#ffffff55}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -149,6 +150,7 @@ section.shop{margin-top:28px}
 <div class="top">
 <div>
 <h1>Fuel plan</h1>
+<p class="sub">Built on the Hamilton Bulls nutrition pack · unofficial player tool</p>
 <div class="tg" id="tg"></div>
 </div>
 <div class="ctl">
@@ -429,7 +431,7 @@ function renderCalc(){
   const inch=(+c.cm||0)/2.54,ft=Math.floor(inch/12),inn=Math.round(inch-ft*12);
   const {t,bmr,hard,rest,outside}=calcTargets(c),kg=+c.kg||1;
   $("c-ft").textContent=c.cm?`${c.cm} cm is about ${inn===12?ft+1:ft} ft ${inn===12?0:inn} in. From the club table: BMR ${fmt(bmr)} kcal, rest day ${fmt(rest)} kcal, hard training day ${fmt(hard)} kcal (to maintain).${outside?" You're outside the table's range, so the nearest band is used.":""}`:"";
-  $("c-out").innerHTML=`<table><thead><tr><th>Day type</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th><th>Carbs/kg</th></tr></thead><tbody>${DTYPES.map(([k,n])=>{const ck=t[k].c/kg,off=k!=="match"&&(ck<3||ck>7.2);return `<tr><td>${n}</td><td>${fmt(t[k].k)}</td><td>${t[k].p} g</td><td>${t[k].c} g</td><td>${t[k].f} g</td><td${off?' style="color:var(--acc);font-weight:700"':""}>${ck.toFixed(1)}</td></tr>`}).join("")}</tbody></table>`;
+  $("c-out").innerHTML=`<table><thead><tr><th>Day type</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th><th>Carbs/kg</th></tr></thead><tbody>${DTYPES.map(([k,n])=>{const ck=t[k].c/kg,off=k!=="match"&&(ck<3||ck>7.2);return `<tr><td>${n}</td><td>${fmt(t[k].k)}</td><td>${t[k].p} g</td><td>${t[k].c} g</td><td>${t[k].f} g</td><td${off?' style="color:var(--warn);font-weight:700"':""}>${ck.toFixed(1)}</td></tr>`}).join("")}</tbody></table>`;
 }
 for(const k of ["cm","kg","goal","pkg"])$("c-"+k).addEventListener(k==="goal"||k==="pkg"?"change":"input",e=>{S.calc[k]=k==="goal"?e.target.value:(+e.target.value||0);save();renderCalc()});
 $("c-use").onclick=()=>{const {t}=calcTargets(S.calc);change(()=>{S.targets=clone(t)});$("c-msg").textContent="Done. Targets updated for all five day types."};
@@ -453,7 +455,7 @@ function renderDay(){
     const over=pct>110;
     const unit=u==="kcal"?" kcal":"g";
     const sub=Math.abs(left)<=T[x]*0.05?`<span class="hit">on target ✓</span>`:left>0?`${fmt(left)}${unit} to go`:`<span class="o">${fmt(-left)}${unit} over</span>`;
-    return `<div class="trow"><span class="tname">${n}</span><span class="bar" role="img" aria-label="${n} ${r0(pct)}% of target"><i style="width:${Math.min(100,pct)}%;background:${over?"var(--acc)":col}"></i></span><span class="tval">${fmt(t[x])} / ${fmt(T[x])}${u==="kcal"?"":"g"}<small>${sub}</small></span></div>`;
+    return `<div class="trow"><span class="tname">${n}</span><span class="bar" role="img" aria-label="${n} ${r0(pct)}% of target"><i style="width:${Math.min(100,pct)}%;background:${over?"var(--warn)":col}"></i></span><span class="tval">${fmt(t[x])} / ${fmt(T[x])}${u==="kcal"?"":"g"}<small>${sub}</small></span></div>`;
   }).join("");
   // closest-fit hint
   const rem={k:T.k-t.k,p:T.p-t.p,c:T.c-t.c,f:T.f-t.f};
