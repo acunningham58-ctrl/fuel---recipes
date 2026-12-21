@@ -109,6 +109,9 @@ main{padding:20px 0 48px}
 .ctl .sv{min-width:44px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .more{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .protbar{margin:12px 0;display:grid;gap:8px}.protbar .dh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.pktag{margin-left:4px;border-style:dashed}
+.pklist{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}.pklist .miss{color:var(--warn)}
+.packs .ctl{flex-wrap:wrap}
 .lotag{display:inline-block;font-size:13px;font-weight:700;border:1.5px solid var(--acc);border-radius:999px;padding:1px 10px;justify-self:start}
 .batchp{grid-column:1/-1;font-size:14px;border-top:1px solid var(--line);padding-top:6px;cursor:auto;display:grid;gap:8px}
 .batchp p{margin:0}.bday{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 6px}
@@ -482,7 +485,7 @@ function fixState(o){
   o.targets=Object.assign(clone(DEF_T),o.targets||{});o.dtype=Object.assign(clone(DEF_DT),o.dtype||{});
   for(const d of DAYS)if(!o.targets[o.dtype[d]])o.dtype[d]="train";
   o.calc=Object.assign(clone(DEF_CALC),o.calc||{});delete o.calc.age;delete o.calc.sex;
-  o.custom=o.custom||[];o.ticks=o.ticks||{};o.pantry=Array.isArray(o.pantry)?o.pantry:[];o.likes=Array.isArray(o.likes)?o.likes:[];o.useKitchen=!!o.useKitchen;o.prot=Array.isArray(o.prot)?o.prot.slice(0,3):[];o.filter=o.filter||"all";o.src=o.src||"";o.v=3;return o;
+  o.custom=o.custom||[];o.ticks=o.ticks||{};o.pantry=Array.isArray(o.pantry)?o.pantry:[];o.likes=Array.isArray(o.likes)?o.likes:[];o.useKitchen=!!o.useKitchen;o.prot=Array.isArray(o.prot)?o.prot.slice(0,3):[];o.packs=Array.isArray(o.packs)?o.packs.filter(p=>p&&PACKT[p.t]&&+p.g>0).map(p=>({t:p.t,g:+p.g})).slice(0,8):[];o.filter=o.filter||"all";o.src=o.src||"";o.v=3;return o;
 }
 const TT = d=>S.targets[S.dtype[d]];
 const dtName = d=>DTYPES.find(x=>x[0]===S.dtype[d])[1];
@@ -545,7 +548,7 @@ function renderDays(){
   }).join("");
 }
 function renderDay(){
-  const d=S.day,t=dayTotal(d),T=TT(d);
+  const d=S.day,t=dayTotal(d),T=TT(d);PU=packUsage();
   $("totals").innerHTML=`<div class="dh"><h2 style="font-size:30px">${DAYN[d]}</h2><div class="chips" role="group" aria-label="Day type">${DTYPES.map(([k,n])=>`<button data-dtype="${k}" aria-pressed="${S.dtype[d]===k}">${n}</button>`).join("")}</div></div>`+MAC.map(([x,n,u])=>{
     const pct=T[x]?t[x]/T[x]*100:0,left=T[x]-t[x],col=x==="k"?"var(--k)":`var(--${x})`;
     const over=pct>110;
@@ -641,7 +644,7 @@ function renderProt(){
   el.innerHTML=`<div class="dh"><h3 style="margin:0">This week's proteins</h3><span class="note">Pick up to 3 for lunches and dinners. Fewer meats in bigger packs means less waste.</span></div>
    <div class="chips" role="group" aria-label="This week's proteins">${PROT.map(([k,n])=>`<button data-prot="${k}" aria-pressed="${sel.includes(k)}">${n}${c[k]?` · ${c[k]}`:""}</button>`).join("")}</div>
    <p class="note" style="margin:6px 0 0">${protMsg?esc(protMsg)+" ":""}${sel.length?(off.length?`${off.length} lunch${off.length===1?"":"es"} or dinner${off.length===1?"":"s"} this week use${off.length===1?"s":""} something else.`:"Every lunch and dinner this week uses your proteins ✓"):"The numbers are how many lunches and dinners use each one this week."}</p>
-   ${sel.length&&off.length?`<div class="ctl" style="margin-top:6px"><button class="go" data-protfit>Fit my week to these</button></div>`:""}`;
+   ${sel.length&&off.length?`<div class="ctl" style="margin-top:6px"><button class="go" data-protfit>Fit my week to these</button></div>`:""}`+renderPacks();
 }
 // swaps every lunch/dinner that isn't one of the picked proteins for the closest meal that is, spreading the picks evenly
 function fitProteins(){
@@ -671,6 +674,173 @@ function fitProteins(){
   }
   return n;
 }
+// ---------- meat packs: buy a few packs, plan lunches and dinners to use every gram ----------
+// Each dinner is cooked with a bit extra for the next day's lunch. Raw meat left in an opened pack
+// goes into a different meal within 2 days (e.g. chilli Monday, smash burgers with the rest Tuesday).
+const PACKT={
+  mince:{n:"Beef mince",p:"beef",ing:"mince",def:500,re:/\bmince\b/},
+  steak:{n:"Beef steak / diced beef",p:"beef",def:500,re:/beef (steaks?|strips)|braising steak|rump steak|sirloin|diced beef|steak strips|stewing beef/},
+  thigh:{n:"Chicken thighs",p:"chicken",def:1000,re:/chicken (thighs?|drumsticks?|legs?)/},
+  chicken:{n:"Chicken breast",p:"chicken",ing:"chicken",def:1000,re:/chicken (breasts?|fillets?|mini fillets?)|diced chicken|chicken pieces/},
+  turkey:{n:"Turkey",p:"chicken",def:500,re:/turkey (mince|breasts?|steaks?|thighs?)/},
+  pork:{n:"Pork",p:"pork",def:500,re:/pork (loin|shoulder|fillets?|mince|steaks?|medallions?|chops?|tenderloin)/},
+};
+const PSIZES=[250,300,400,500,650,750,1000,1500,2000];
+const pkName=t=>PACKT[t]?PACKT[t].n:t;
+const EACHG={chicken:150,thigh:110,turkey:150,pork:150,steak:200,mince:125};
+function packOfLine(l){
+  l=l.toLowerCase();if(/stock|gravy|bouillon|seasoning|sauce|quorn|soya|vegetarian|veggie|plant/.test(l))return null;
+  if(/\bmince\b/.test(l)&&/turkey|pork|chicken|lamb/.test(l))return /turkey/.test(l)?"turkey":/pork/.test(l)?"pork":null;
+  for(const t in PACKT)if(PACKT[t].re.test(l))return t;return null;
+}
+const muC=new Map();
+// raw meat per normal portion, by pack type
+function meatUse(m){
+  if(!m)return {};if(muC.has(m.id))return muC.get(m.id);
+  const out={};
+  if(m.ing){for(const [i,q] of m.ing)for(const t in PACKT)if(PACKT[t].ing===i)out[t]=(out[t]||0)+q}
+  else if(m.lines){for(const line of m.lines){const t=packOfLine(line);if(!t)continue;const r=parseLine(line);if(!r||r.staple)continue;
+    let g=r.g||0;if(!g&&r.pg)g=/each/i.test(line)&&r.n?r.pg*r.n:r.pg;if(!g&&r.n)g=r.n*EACHG[t];
+    if(g)out[t]=(out[t]||0)+g/(m.serves||1)}}
+  muC.set(m.id,out);return out;
+}
+// the one pack type a meal cooks from (null if it needs a meat you haven't bought)
+function packMeal(m){
+  if(!m||m.custom)return null;const u=meatUse(m),ks=Object.keys(u).filter(t=>u[t]>=40);if(ks.length!==1)return null;
+  const t=ks[0];return meats(m).every(p=>p===PACKT[t].p)?t:null;
+}
+// meals that need no fresh meat: veggie, eggs, beans, tinned fish
+function fillerMeal(m){
+  if(!m||m.custom||Object.keys(meatUse(m)).length)return false;
+  const pr=meats(m);if(!pr.length)return true;
+  const t=mealText(m);return pr.every(p=>p==="fish")&&/tuna|sardine|mackerel/.test(t)&&!/salmon|prawn|\bcod\b|haddock|basa|pollock|trout|sea ?bass/.test(t);
+}
+// which planned meals use each pack (worked out from the plan, so swaps and edits stay right)
+function packUsage(){
+  const by={};
+  for(const d of DAYS)for(const s of ["l","d"])for(const it of S.plan[d][s]){if(it.lo)continue;const m=mealById(it.m);if(!m)continue;const u=meatUse(m);
+    const L=leftoversOf(d,s,it.m),tot=it.s+L.reduce((a,x)=>a+x.it.s,0);
+    for(const t in u){const g=u[t]*tot;if(g>=20)(by[t]=by[t]||[]).push({d,s,n:m.n,g})}}
+  const res=[],types=[...new Set([...(S.packs||[]).map(p=>p.t),...Object.keys(by)])];
+  for(const t of types){
+    const uses=by[t]||[],packs=(S.packs||[]).filter(p=>p.t===t).map(p=>({g:p.g,left:p.g,uses:[]}));let short=0;
+    for(const u of uses){let need=u.g;for(const p of packs){if(need<=0.5)break;if(p.left<=0.5)continue;const take=Math.min(need,p.left);p.left-=take;need-=take;p.uses.push({d:u.d,s:u.s,n:u.n,g:take})}if(need>0.5)short+=need}
+    res.push({t,uses,packs,short,need:uses.reduce((a,u)=>a+u.g,0)});
+  }
+  return res;
+}
+let PU=[];
+const g5=g=>Math.round(g/5)*5;
+function packTag(it,s,d){
+  if(it.lo||!S.packs||!S.packs.length)return "";
+  const bits=[];
+  for(const r of PU)for(const p of r.packs){const k=p.uses.findIndex(u=>u.d===d&&u.s===s&&u.n===(mealById(it.m)||{}).n);if(k<0)continue;
+    const u=p.uses[k],nx=p.uses[k+1];
+    let t=`${fmtW(u.g,"g")} ${pkName(r.t).toLowerCase()}`;
+    if(nx)t+=` · the other ${fmtW(p.uses.slice(k+1).reduce((a,x)=>a+x.g,0),"g")} goes in ${nx.d===d?"":DAYN[nx.d]+"'s "}${nx.n}`;
+    else if(p.left>=60&&k===p.uses.length-1)t+=` · ${fmtW(p.left,"g")} left: freeze it`;
+    else if(p.left>0&&k===p.uses.length-1)t+=` · add the last ${g5(p.left)} g in`;
+    bits.push(t)}
+  return bits.length?`<span class="lotag pktag">From your packs: ${esc(bits.join(" + "))}</span>`:"";
+}
+function packSummary(){
+  if(!S.packs||!S.packs.length)return "";
+  const di=d=>DAYS.indexOf(d);
+  return `<ul class="pklist">${PU.filter(r=>r.packs.length||r.short).map(r=>{
+    const pk=r.packs.map(p=>{
+      if(!p.uses.length)return `<li><b>${esc(pkName(r.t))} · ${fmtW(p.g,"g")}</b>: not used yet.</li>`;
+      const a=di(p.uses[0].d),b=di(p.uses[p.uses.length-1].d);
+      const warn=[];if(b-a>2)warn.push(`after ${DAYN[DAYS[a+2]]}, freeze what's left of it`);if(a>=3)warn.push("first used on "+DAYN[DAYS[a]]+": freeze it on shop day and defrost the night before");
+      return `<li><b>${esc(pkName(r.t))} · ${fmtW(p.g,"g")}</b>: ${p.uses.map(u=>`${u.d} ${esc(u.n)} ${fmtW(u.g,"g")}`).join(" → ")}${p.left>=20?` · <b>${fmtW(p.left,"g")} spare</b>`:" · all used ✓"}${warn.length?`<br><small>${warn.join("; ")}.</small>`:""}</li>`}).join("");
+    return pk+(r.short>=20?`<li class="miss"><b>${esc(pkName(r.t))}</b>: your plan needs ${fmtW(r.short,"g")} more than you're buying. Add a pack or press Plan again.</li>`:"");
+  }).join("")}</ul>`;
+}
+function renderPacks(){
+  const P=S.packs||[];
+  return `<div class="packs"><h3 style="margin:8px 0 0">Your meat packs</h3>
+    <p class="note" style="margin:2px 0 6px">Pick the packs you'll buy. The planner cooks each dinner with an extra portion for the next day's lunch, and puts what's left of an opened pack into a different meal within 2 days. If the packs run out, it fills the gaps with veggie meals, or adds a pack if it's short by 3 or more dinners.</p>
+    <div class="kchips">${P.map((p,i)=>`<span class="kchip">${esc(pkName(p.t))} · ${fmtW(p.g,"g")}<button data-pkdel="${i}" aria-label="Remove ${esc(pkName(p.t))} pack">×</button></span>`).join("")||`<span class="note">No packs yet.</span>`}</div>
+    <div class="ctl"><select id="pk-t" aria-label="Meat">${Object.keys(PACKT).map(t=>`<option value="${t}">${esc(pkName(t))}</option>`).join("")}</select><select id="pk-g" aria-label="Pack size">${PSIZES.map(g=>`<option value="${g}" ${g===500?"selected":""}>${fmtW(g,"g")}</option>`).join("")}</select><button data-pkadd>Add pack</button>${P.length?"":`<button data-pkpreset>500 g mince + 1 kg chicken</button>`}</div>
+    ${P.length?`<div class="ctl" style="margin-top:6px"><button class="go" data-pkplan>Plan lunches &amp; dinners from my packs</button><span class="note">Replaces this week's lunches and dinners. Undo puts them back.</span></div>`:""}
+    ${packMsg?`<p class="mfmsg">${esc(packMsg)}</p>`:""}
+    ${packSummary()}</div>`;
+}
+let packMsg="";
+function planPacks(){
+  const packs=(S.packs||[]).map(p=>({t:p.t,g:p.g,left:p.g,open:-1}));
+  if(!packs.length)return null;
+  const dinners=ALL().filter(m=>!m.custom&&m.t==="dinner"&&macros(m).k>=250);
+  const meatC=dinners.filter(m=>packMeal(m)),fillD=dinners.filter(fillerMeal);
+  const fillL=ALL().filter(m=>!m.custom&&m.t==="lunch"&&macros(m).k>=250&&fillerMeal(m));
+  const aim=(d,s)=>{const T=TT(d),k=sumItems(S.plan[d][s]).k;return k>=T.k*0.15&&k<=T.k*0.33?k:T.k*0.25};
+  const AIM={};for(const d of DAYS)AIM[d]={l:aim(d,"l"),d:aim(d,"d")};
+  const SD=[1,1.25,1.5,1.75,2],SL=[0.75,1,1.25,1.5,1.75],used={};
+  const fit=(m,s,a)=>{const mm=macros(m),v=(mm.k*s-a)/a;let sc=3*v*v;const pp=mm.p*s;if(pp<30)sc+=2*((30-pp)/30)**2;return sc};
+  const avail=t=>packs.filter(p=>p.t===t).reduce((a,p)=>a+p.left,0);
+  const order=t=>packs.filter(p=>p.t===t&&p.left>0.5).sort((a,b)=>(b.open>=0)-(a.open>=0));
+  const out={};for(const d of DAYS)out[d]={};
+  let added=null,fillers=0;
+  // about 250 g of raw meat per cook (dinner plus tomorrow's lunch). Short by 3+ dinners: buy one more pack of your main meat
+  const PER_COOK=250,total=()=>packs.reduce((a,p)=>a+p.left,0);
+  let nMeat=Math.min(7,Math.round(total()/PER_COOK));
+  if(7-nMeat>=3){const tot={};for(const p of S.packs)tot[p.t]=(tot[p.t]||0)+p.g;
+    const t=Object.keys(tot).sort((a,b)=>tot[b]-tot[a])[0],g=(S.packs.find(p=>p.t===t)||{}).g||PACKT[t].def;
+    packs.push({t,g,left:g,open:-1});added={t,g};nMeat=Math.min(7,Math.round(total()/PER_COOK))}
+  const nk=m=>m.n.toLowerCase();
+  for(let i=0;i<7;i++){
+    const d=DAYS[i],nx=DAYS[i+1],aD=AIM[d].d,aL=nx?AIM[nx].l:1;
+    const openTypes=new Set(packs.filter(p=>p.open>=0&&p.left>0.5&&i-p.open<=2).map(p=>p.t));
+    const share=nMeat>0?total()/nMeat:0;   // fair share of what's left for this cook
+    let best=null;
+    if(nMeat>0)for(const m of meatC){
+      const t=packMeal(m),A=avail(t);if(A<60)continue;const per=meatUse(m)[t];
+      for(const sd of SD)for(const sl of (nx?[0,...SL]:[0])){
+        const U=per*(sd+sl);if(U>A+1)continue;
+        let need=U,left=0;for(const p of order(t)){if(need<=0)break;const take=Math.min(need,p.left);need-=take;left=p.left-take}
+        let sc=fit(m,sd,aD)+(sl?0.7*fit(m,sl,aL):0.6);   // leftovers for lunch preferred
+        if(left<=0.5)sc-=0.3;                            // finishes the pack
+        else if(left<Math.max(60,U*0.2))sc+=0.05;         // a little left: just add it in
+        else{sc+=nx?0.15:1.2;if(left<120)sc+=0.8}         // raw meat left for another meal within 2 days
+        if(openTypes.size&&!openTypes.has(t))sc+=2;       // finish an opened pack first
+        sc+=1.2*(used[nk(m)]||0);
+        if(i&&out[DAYS[i-1]].t===t&&!openTypes.has(t))sc+=0.3;
+        const over=(U+(left>0.5&&left<Math.max(60,U*0.2)?left:0)-share)/share;   // stretch the packs across the week
+        if(nMeat>1&&over>0.15)sc+=4*over*over;else if(nMeat===1&&total()-U>60)sc+=2;else if(over<-0.4)sc+=over*over;
+        sc*=kBoost(m)**0.3;
+        if(!best||sc<best.sc)best={m,t,sd,sl,U,sc};
+      }
+    }
+    if(best)nMeat--;
+    else{
+      for(const m of fillD)for(const sd of SD)for(const sl of (nx?[0,...SL]:[0])){
+        const sc=fit(m,sd,aD)+(sl?0.7*fit(m,sl,aL):0.6)+1.2*(used[nk(m)]||0);
+        if(!best||sc<best.sc)best={m,t:"",sd,sl,U:0,sc};
+      }
+      if(!best)continue;fillers++;
+    }
+    used[nk(best.m)]=(used[nk(best.m)]||0)+1;
+    out[d].d={m:best.m.id,s:best.sd,pk:1};out[d].t=best.t;
+    if(best.sl&&nx)out[nx].l={m:best.m.id,s:best.sl,lo:{d,s:"d"}};
+    if(best.t){let need=best.U;for(const p of order(best.t)){if(need<=0)break;if(p.open<0)p.open=i;const take=Math.min(need,p.left);p.left-=take;need-=take}}
+  }
+  // lunches with no leftovers (Monday, or after a dinner made without extra): a no-meat lunch
+  for(const d of DAYS){if(out[d].l)continue;let b=null;
+    for(const m of fillL)for(const s of SL){const sc=fit(m,s,AIM[d].l)+1.2*(used[nk(m)]||0);if(!b||sc<b.sc)b={m,s,sc}}
+    if(b){used[nk(b.m)]=(used[nk(b.m)]||0)+1;out[d].l={m:b.m.id,s:b.s}}}
+  for(const d of DAYS){if(out[d].l)S.plan[d].l=[out[d].l];if(out[d].d)S.plan[d].d=[out[d].d]}
+  if(added)S.packs.push({t:added.t,g:added.g});
+  // keep Swap inside these meats (plus veggie for the gap meals)
+  const pr=[...new Set(S.packs.map(p=>PACKT[p.t].p))];if(pr.length<3)pr.push("veg");if(pr.length<=3)S.prot=pr;
+  return {added,fillers};
+}
+// scale a recipe line for the portions you're cooking: "500 g mince" x 0.625 -> "315 g mince"
+function scaleLine(l,f){
+  if(Math.abs(f-1)<0.01)return l;
+  const g5=v=>v<10?Math.max(1,Math.round(v)):Math.round(v/5)*5;   // small amounts don't round down to 0 g
+  const fm=v=>{const r=Math.round(v*2)/2;return r<0.5?"½":(r%1?(Math.floor(r)||"")+"½":String(r))};
+  return l.replace(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[½¼¾⅓⅔])(\s*)(kg|g|ml|l)?\b/i,(all,q,sp,u)=>{const v=parseQty(q)*f;return u?(u.toLowerCase()==="g"||u.toLowerCase()==="ml"?g5(v):Math.round(v*10)/10)+sp+u:fm(v)+sp})
+    .replace(/\((about |approx\.? )?(\d+(?:\.\d+)?)\s*(g|ml)\b/i,(all,a,q,u)=>`(${a||""}${g5(+q*f)} ${u}`);
+}
 // ---------- recipe inside the plan ----------
 const openRec=new Set();   // which planned meals have their recipe open
 const onSite=/github\.io$|netlify\.app$/.test(location.hostname);
@@ -686,6 +856,12 @@ function recPanel(it,slot){recSlot=slot||recSlot;
   const url=recUrl(m),link=url?`<p><a href="${esc(url)}" target="_blank" rel="noopener">Open the full recipe page</a></p>`:"";
   if(it.lo)return `<p>These are leftovers from ${DAYN[it.lo.d]}'s ${slotName(it.lo.s).toLowerCase()}. Just reheat until it's piping hot all the way through (only reheat once).</p>${link}`;
   if(m.custom)return `<p>This is one of your own meals, so there's no recipe saved for it.</p>`;
+  if(m.book&&it.pk){
+    const LO=leftoversOf(S.day,recSlot,it.m),bs=+(it.s+LO.reduce((a,x)=>a+x.it.s,0)).toFixed(2),f=bs/(m.serves||1);
+    return `<p>You're cooking <b>${bs} portions</b>: ${it.s}× tonight${LO.length?` and ${LO.map(x=>`${x.it.s}× for ${DAYN[x.d]}'s ${slotName(x.s).toLowerCase()}`).join(", ")}`:""}. The recipe makes ${m.serves}, so the amounts below are scaled to fit.</p>
+      <b>Ingredients for ${bs} portions</b><ul>${m.lines.map(l=>`<li>${esc(scaleLine(l,f))}</li>`).join("")}</ul>
+      ${m.method.length?`<b>Method</b><ol>${m.method.map(l=>`<li>${esc(l)}</li>`).join("")}</ol>`:""}${m.time?`<p>${esc(m.time)}</p>`:""}${link}`;
+  }
   if(m.book){
     return `<p>You're having <b>${it.s}×</b> a portion. The recipe below makes ${m.serves}${m.serves>1?`, so batch-cook it and keep the rest`:""}.</p>
       <b>Ingredients (whole recipe, makes ${m.serves})</b><ul>${m.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>
@@ -701,7 +877,7 @@ function itemHTML(it,s,i){
   const open=openRec.has(S.day+"|"+s+"|"+i),bkey=S.day+"|"+s+"|"+i,bopen=batchOpen.has(bkey),main=s==="l"||s==="d";
   return `<div class="item" draggable="true" data-s="${s}" data-i="${i}">
     <div class="it"><button class="in recbtn" data-act="rec" aria-expanded="${open}" title="Show the recipe">${esc(m.n)} <span class="rarr" aria-hidden="true">${open?"▾":"▸"}</span></button>${macLine(itemMac(it))}</div>
-    ${batchTag(it,s)}
+    ${batchTag(it,s)}${packTag(it,s,S.day)}
     <div class="rec" ${open?"":"hidden"}>${open?recPanel(it,s):""}</div>
     <div class="batchp" ${bopen?"":"hidden"}>${bopen?batchPanel(it,s,bkey):""}</div>
     <div class="ctl"><button data-act="swap" title="Swap for a similar meal" aria-label="Swap ${esc(m.n)} for a similar meal">Swap</button><button data-act="minus" aria-label="Smaller portion">−</button><span class="sv">${it.s}×</span><button data-act="plus" aria-label="Bigger portion">+</button>${main&&!it.lo?`<button data-act="batch" aria-expanded="${bopen}" title="Cook extra and plan the leftovers">Batch</button>`:""}<button data-act="more" aria-expanded="false">Move</button><button data-act="del" aria-label="Remove ${esc(m.n)}">Remove</button></div>
@@ -901,18 +1077,21 @@ const fmtW=(v,u)=>v>=1000?(Math.round(v/100)/10)+(u==="g"?" kg":" L"):(v>=100?Ma
 const plural=(n,w)=>!w?"":n>1&&!/s$/.test(w)?(/(ch|sh|x)$/.test(w)?w+"es":w+"s"):w;
 const haveIt=name=>S.pantry&&S.pantry.length&&S.pantry.some(p=>kTermRe(p).test(name.toLowerCase()));
 function renderShop(){
-  const tot={},custom={},books={},bookDays={};
-  for(const d of DAYS)for(const [s] of SLOTS)for(const it of S.plan[d][s]){const m=mealById(it.m);if(!m)continue;if(m.custom){custom[m.n]=(custom[m.n]||0)+it.s;continue}if(m.book){books[m.id]=(books[m.id]||0)+it.s;(bookDays[m.id]=bookDays[m.id]||new Set()).add(d);continue}for(const [i,q] of m.ing)tot[i]=(tot[i]||0)+q*it.s}
+  const tot={},custom={},books={},bookDays={},exact={};
+  for(const d of DAYS)for(const [s] of SLOTS)for(const it of S.plan[d][s]){const m=mealById(it.m);if(!m)continue;if(m.custom){custom[m.n]=(custom[m.n]||0)+it.s;continue}if(m.book){books[m.id]=(books[m.id]||0)+it.s;if(it.pk)exact[m.id]=1;(bookDays[m.id]=bookDays[m.id]||new Set()).add(d);continue}for(const [i,q] of m.ing)tot[i]=(tot[i]||0)+q*it.s}
   // website/cookbook recipes: buy for whole batches, then add every ingredient into one list
   const ingKey={};for(const i in ING)ingKey[shopKey(ING[i].n)]=i;
   const extra={},staples={};
   for(const id in books){
-    const m=mealById(id),batches=Math.max(1,Math.ceil(books[id]/(m.serves||1)-0.01));
+    const m=mealById(id),batches=exact[id]?books[id]/(m.serves||1):Math.max(1,Math.ceil(books[id]/(m.serves||1)-0.01));   // pack-planned meals are scaled to the portions you cook
     for(const line of m.lines||[]){
       const r=parseLine(line);if(!r||!r.name)continue;
       const key=shopKey(r.name);if(!key)continue;
       if(/^(cold |boiling |hot |warm |tap )?water$|^ice( cube)?$/.test(key))continue;   // not something to buy
       if(r.staple){if(!staples[key])staples[key]={name:r.name,from:new Set()};staples[key].from.add(m.n);continue}
+      // "2 chicken breasts" or "1 pack beef mince": count them in grams on the pack line
+      const pt=packOfLine(line);
+      if(pt&&PACKT[pt].ing&&(r.g||r.n)){tot[PACKT[pt].ing]=(tot[PACKT[pt].ing]||0)+(r.g||(r.pg?(/each/i.test(line)?r.pg*r.n:r.pg):r.n*EACHG[pt]))*batches;continue}
       // same thing as a basic-meal ingredient (chicken breast fillets, bananas...)? add it to that line
       const ii=ingKey[key];
       if(ii){const u=ING[ii].u;
@@ -926,14 +1105,15 @@ function renderShop(){
     }
   }
   const rows=[];   // {aisle, name, amt, tick, have, from}
-  for(const [i,q] of Object.entries(tot)){const g=ING[i],packs=Math.max(1,Math.ceil(q/g.pk-0.05)),amt=g.u==="g"||g.u==="ml"?fmtW(q,g.u):(n=>n+" "+(g.u==="each"?"":plural(n,g.u)))(Math.ceil(q*2)/2);
+  const myPk={};for(const p of S.packs||[]){const ii=PACKT[p.t]&&PACKT[p.t].ing;if(ii)myPk[ii]=p.g}
+  for(const [i,q] of Object.entries(tot)){const g=myPk[i]?Object.assign({},ING[i],{pk:myPk[i],pl:fmtW(myPk[i],ING[i].u)+" pack"}):ING[i],packs=Math.max(1,Math.ceil(q/g.pk-0.05)),amt=g.u==="g"||g.u==="ml"?fmtW(q,g.u):(n=>n+" "+(g.u==="each"?"":plural(n,g.u)))(Math.ceil(q*2)/2);
     const spare=packs*g.pk-q,sTxt=g.a==="Meat & fish"&&(g.u==="g"||g.u==="ml")&&spare>=g.pk*0.3?` · ${fmtW(spare,g.u)} spare: add a portion or freeze it`:"";
     rows.push({aisle:g.a,name:g.n,amt:`${amt.trim()} · ${packs} × ${g.pl}${sTxt}`,tick:i,have:haveIt(g.n)})}
   for(const key in extra){const e=extra[key],parts=[];
     if(e.g)parts.push(fmtW(e.g,"g"));if(e.ml)parts.push(fmtW(e.ml,"ml"));
     for(const u in e.cnt){const n=Math.ceil(e.cnt[u]*2)/2;parts.push(n+(u?" "+plural(n,u):""))}
     rows.push({aisle:e.aisle,name:e.name.charAt(0).toUpperCase()+e.name.slice(1),amt:parts.join(" + ")||"some",tick:"x:"+key,have:haveIt(e.name),from:[...e.from]})}
-  const spareP=[];for(const id in books){const m=mealById(id),sv=m.serves||1,b=Math.max(1,Math.ceil(books[id]/sv-0.01)),sp=+(b*sv-books[id]).toFixed(2);if(sp>=0.5)spareP.push(`${m.n} makes ${b*sv}: you've planned ${+books[id].toFixed(2)}, so ${sp} portion${sp===1?"":"s"} spare`)}
+  const spareP=[];for(const id in books){if(exact[id])continue;const m=mealById(id),sv=m.serves||1,b=Math.max(1,Math.ceil(books[id]/sv-0.01)),sp=+(b*sv-books[id]).toFixed(2);if(sp>=0.5)spareP.push(`${m.n} makes ${b*sv}: you've planned ${+books[id].toFixed(2)}, so ${sp} portion${sp===1?"":"s"} spare`)}
   const order=["Meat & fish","Dairy & eggs","Fruit & veg","Bakery","Cupboard","Frozen","Drinks"];
   const li=r=>{const done=!!S.ticks[r.tick];return `<li class="${done?"done":""}"><label><input type="checkbox" data-tick="${esc(r.tick)}" ${done?"checked":""}><span>${esc(r.name)}</span><span class="q">${esc(r.amt)}</span></label>${r.from&&r.from.length?`<p class="bl">For ${esc(r.from.slice(0,3).join(", "))}${r.from.length>3?` +${r.from.length-3} more`:""}</p>`:""}</li>`};
   const buy=rows.filter(r=>!r.have),have=rows.filter(r=>r.have);
@@ -942,6 +1122,7 @@ function renderShop(){
   const listed=new Set(rows.map(r=>shopKey(r.name)));
   const st=Object.entries(staples).filter(([k])=>!listed.has(k)).map(([,v])=>v).sort((x,y)=>x.name.localeCompare(y.name));
   if(spareP.length)html=`<div class="aisle"><h3>Spare portions</h3><p class="bl">Use the Batch button on the meal to plan these as leftovers, or freeze them.</p><ul>${spareP.map(x=>`<li><label><span></span><span>${esc(x)}</span></label></li>`).join("")}</ul></div>`+html;
+  if(S.packs&&S.packs.length){PU=packUsage();html=`<div class="aisle"><h3>Your meat packs</h3><p class="bl">What each pack is for this week.</p>${packSummary()}</div>`+html}
   if(st.length)html+=`<div class="aisle"><h3>Cupboard staples (check you have)</h3><ul>${st.map(x=>li({name:x.name.charAt(0).toUpperCase()+x.name.slice(1),amt:"small amounts",tick:"s:"+shopKey(x.name)})).join("")}</ul></div>`;
   if(have.length)html+=`<div class="aisle havek"><h3>Already in your kitchen</h3><p class="bl">From your kitchen list. Check you've got enough.</p><ul>${have.sort((x,y)=>x.name.localeCompare(y.name)).map(li).join("")}</ul></div>`;
   const cn=Object.keys(custom);
@@ -994,8 +1175,15 @@ $("protbar").addEventListener("click",e=>{
     else if(sel.length>=3){protMsg="Three is the most: untick one first."}
     else{S.prot=[...sel,k];protMsg=""}
     save();renderDay();return}
+  const pd=e.target.closest("[data-pkdel]");
+  if(pd){packMsg="";change(()=>{S.packs.splice(+pd.dataset.pkdel,1)});return}
+  if(e.target.closest("[data-pkadd]")){const t=$("pk-t").value,g=+$("pk-g").value;if(S.packs.length>=8){packMsg="Eight packs is the most.";renderDay();return}packMsg="";change(()=>{S.packs.push({t,g})});return}
+  if(e.target.closest("[data-pkpreset]")){packMsg="";change(()=>{S.packs=[{t:"mince",g:500},{t:"chicken",g:1000}]});return}
+  if(e.target.closest("[data-pkplan]")){let r=null;change(()=>{r=planPacks()});
+    packMsg=r?`Planned your lunches and dinners from your packs.${r.added?` They ran short, so I added another ${fmtW(r.added.g,"g")} ${pkName(r.added.t).toLowerCase()} pack.`:""}${r.fillers?` ${r.fillers} dinner${r.fillers===1?" is":"s are"} veggie to fill the gap.`:""} Undo puts the old week back.`:"";renderDay();return}
   if(e.target.closest("[data-protfit]")){let n=0;change(()=>{n=fitProteins()});protMsg=n?`Swapped ${n} meal${n===1?"":"s"}. Undo if you don't like them.`:"No better matches found.";renderProt()}
 });
+$("protbar").addEventListener("change",e=>{if(e.target.id==="pk-t"){const g=PACKT[e.target.value].def;$("pk-g").value=String(g)}});
 $("hint").addEventListener("click",e=>{
   const one=e.target.closest("[data-fill]");
   if(one){const p=fillPicks[+one.dataset.fill];if(p)change(()=>S.plan[S.day][p.slot].push({m:p.m,s:p.s}));return}
