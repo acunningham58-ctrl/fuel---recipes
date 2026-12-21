@@ -98,6 +98,12 @@ main{padding:20px 0 48px}
 .rec ul,.rec ol{margin:4px 0 8px;padding-left:20px}.rec p{margin:0;color:var(--mute)}
 .bookshop{grid-column:1/-1}
 .fill{display:grid;gap:8px;width:100%}.fill p{margin:0}.fh{font-weight:700}
+.fill>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-height:44px}
+.fill>summary::-webkit-details-marker{display:none}
+.fbtn{display:inline-flex;align-items:center;gap:6px;background:var(--acc);color:#fff;font-weight:700;border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap}
+.fchev{display:inline-block;transition:transform .15s}.fill[open] .fchev{transform:rotate(180deg)}
+.fill>summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+@media(max-width:560px){.fmore{display:none}}
 .picks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .picks li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:6px 10px}
 .picks small{color:var(--mute);font-variant-numeric:tabular-nums}
@@ -482,14 +488,16 @@ function renderDay(){
   else{
     fillPicks=fillGap(d,fillSeed);
     const after=Object.assign({},rem);for(const p of fillPicks){const mm=macros(mealById(p.m));for(const x of "kpcf")after[x]-=mm[x]*p.s}
-    html=`<div class="fill"><p>Still to go: <b>${fmt(rem.k)} kcal</b>, ${r0(Math.max(0,rem.p))}g protein, ${r0(Math.max(0,rem.c))}g carbs, ${r0(Math.max(0,rem.f))}g fat.</p>`+
+    // a dropdown: one line when closed (closed by default on phones), the full list when open
+    html=`<details class="fill" id="filldd" ${fillOpen?"open":""}><summary><span class="fsum">Still to go: <b>${fmt(rem.k)} kcal</b>, ${r0(Math.max(0,rem.p))}g protein<span class="fmore">, ${r0(Math.max(0,rem.c))}g carbs, ${r0(Math.max(0,rem.f))}g fat</span></span><span class="fbtn">${fillPicks.length?`${fillPicks.length} meal idea${fillPicks.length===1?"":"s"}`:"Ideas"}<span class="fchev" aria-hidden="true">▾</span></span></summary>`+
       (fillPicks.length?`<p class="fh">Suggested to fill the gap:</p><ul class="picks">${fillPicks.map((p,i)=>{const m=mealById(p.m),mm=macros(m);
         return `<li><span><b>${esc(slotName(p.slot))}:</b> ${esc(m.n)}${p.s!==1?` <b>${p.s}×</b>`:""}${(u=>u.length?` <span class="kuse">uses ${u.map(esc).join(", ")}</span>`:"")(kUses(m))}<br><small>${fmt(mm.k*p.s)} kcal · ${r0(mm.p*p.s)}g P · ${r0(mm.c*p.s)}g C · ${r0(mm.f*p.s)}g F</small></span><button data-fill="${i}">Add</button></li>`}).join("")}</ul>
         <p class="note">With all of these: ${(()=>{const h=hitPct(d,fillPicks);return MAC.map(([x,n])=>{const v=h[x],ok=Math.abs(v-100)<=5;return `${n} <b class="${ok?"hit":"miss"}">${r0(v)}%${ok?" ✓":v<100?" (under)":" (over)"}</b>`}).join(" · ")})()}<br><small>Target is 95–105% of each.</small></p>
         <div class="ctl"><button class="go" data-fillall>Add all</button><button data-fillshuffle>Other ideas</button></div>`
-      :`<p>No good fit in the library right now. Try adding a meal or a bigger portion.</p>`)+`</div>`;
+      :`<p>No good fit in the library right now. Try adding a meal or a bigger portion.</p>`)+`</details>`;
   }
   $("hint").innerHTML=html;
+  const dd=$("filldd");if(dd)dd.addEventListener("toggle",()=>{fillOpen=dd.open});
   // slots
   $("slots").innerHTML=SLOTS.map(([s,name])=>{
     const items=S.plan[d][s],st=sumItems(items),cap=slotCap(s),pk=st.k/(T.k||1),pp=st.p/(T.p||1),heavy=pk>cap||pp>cap;
@@ -699,6 +707,8 @@ const slotCap=s=>slotType(s)==="snack"?0.20:0.30;
 function slotTotals(d,picks){const o={};for(const [s] of SLOTS)o[s]=sumItems(S.plan[d][s]);(picks||[]).forEach(p=>{const mm=macros(mealById(p.m));for(const x of "kpcf")o[p.slot][x]+=mm[x]*p.s});return o}
 function spreadOver(d,picks){const T=TT(d),o=slotTotals(d,picks),out=[];for(const [s] of SLOTS){const c=slotCap(s);for(const x of "kp"){const pct=o[s][x]/(T[x]||1);if(pct>c+1e-9)out.push({s,x,pct})}}return out}
 let fillPicks=[],fillSeed=0;
+// suggestions dropdown starts closed on phones, open on bigger screens; after that it remembers what you chose
+let fillOpen=!(window.matchMedia&&matchMedia("(max-width: 700px)").matches);
 // Tries several combinations and returns the first that lands every target within ±5% (or the closest one found).
 function fillGap(d,seed){
   const used=new Set();let best=null,bw=1e9;const base=spreadOver(d).length;
