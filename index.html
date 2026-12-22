@@ -215,6 +215,69 @@ section.shop{margin-top:28px}
 .note{font-size:13px;color:var(--mute);margin:0}
 .status{font-size:13px;color:#dbe5f2}
 .undo{background:transparent;color:#fff;border-color:#ffffff55}
+/* ---------- fresh, sporty, light (club colours only) ---------- */
+:root{color-scheme:light;--bg:#eef2f7;--card:#fff;--ink:#14202f;--mute:#566377;--line:#e1e7ef;--sel:#eef5ea;--accD:#4a6640;--shadow:0 1px 2px rgba(20,32,47,.06),0 6px 18px rgba(20,32,47,.07)}
+header{background:linear-gradient(135deg,#2c4568 0%,#3A557C 55%,#4a6a93 100%);position:relative;overflow:hidden}
+header::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 26px,rgba(255,255,255,.035) 26px 52px);pointer-events:none}
+header .wrap{position:relative}
+header h1{text-transform:uppercase;letter-spacing:.5px}
+.day{border-radius:14px 14px 0 0;background:rgba(255,255,255,.09);border-top-width:3px}
+.day[aria-current=true]{border-top-color:var(--acc)}
+.panel,.slot{border:0;border-radius:18px;box-shadow:var(--shadow)}
+.slot.sel{background:var(--sel);box-shadow:0 0 0 2px var(--acc),var(--shadow)}
+.item{background:#f7f9fc;border:1px solid var(--line)}
+button{border-radius:999px;border-width:1.5px;transition:background .12s,border-color .12s,transform .05s}
+button:active{transform:translateY(1px)}
+button.go,[data-pkplan]{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 2px 0 var(--accD)}
+button.go:hover,[data-pkplan]:hover{background:var(--accD);border-color:var(--accD)}
+input,select{border-radius:12px}
+.chips button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.tname,.sh h3,.lib h2,.shead h2,.help h2{text-transform:uppercase;letter-spacing:.3px}
+.tname{font-family:"Barlow Condensed",sans-serif;font-size:20px}
+.sh h3 .stime{text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-size:13px}
+.bar{height:16px;border-radius:999px;background:#e6ebf2}.bar i{border-radius:999px}
+.hint{background:#f1f6ee;border:1px solid #dbe8d3}
+.aisle{background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow)}
+.aisle h3{color:var(--band)}
+/* proteins & packs fold away until you need them */
+.protdd{margin:12px 0;padding:6px 16px}
+.protdd>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px}
+.protdd>summary::-webkit-details-marker{display:none}
+.protdd[open] .kchev{transform:rotate(180deg)}
+.protdd>summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+.pdt{font:700 22px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.3px}
+.protdd .protbar{margin:4px 0 12px}
+/* phone: a bar at the bottom to jump to the meal list */
+.fab{display:none}
+@media(max-width:900px){
+  .fab{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:20;justify-content:center;align-items:center;min-height:52px;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;font-size:16px;box-shadow:0 6px 20px rgba(20,32,47,.28)}
+  main{padding-bottom:88px}
+}
+@media(max-width:560px){
+  .wrap{padding:0 12px}
+  header{padding-top:14px}
+  .sub{font-size:12.5px}
+  .tg{gap:2px 12px;font-size:14px}.tg b{font-size:22px}
+  .day{flex-basis:84px;min-height:64px;padding:6px 8px 8px}
+  .intro{gap:8px;margin-bottom:12px}
+  .help{padding:2px 14px}.help h2{font-size:21px}
+  .panel{padding:12px}
+  .protdd{padding:4px 12px}
+  .slots{gap:10px}
+  .slot{padding:10px;gap:6px}
+  .sh h3{font-size:20px}
+  .item{padding:8px}
+  .ctl{gap:3px}
+  .ctl button{min-width:34px;min-height:38px;padding:0 7px}
+  .ctl .sv{min-width:38px}
+  .day{flex-basis:124px}.day .dk{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item{position:relative}.item .it{padding-right:34px}
+  .item .ctl [data-act=del]{position:absolute;top:6px;right:6px;min-width:30px;min-height:30px;padding:0}
+  .tip{font-size:12.5px}
+  .balctl .note{display:none}
+  .trow{grid-template-columns:62px minmax(0,1fr) auto;gap:8px}
+  .tname{font-size:17px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -305,7 +368,7 @@ section.shop{margin-top:28px}
 <div class="totals" id="totals"></div>
 <div class="hint" id="hint"></div>
 </div>
-<div class="panel protbar" id="protbar"></div>
+<details class="panel protdd" id="protdd"><summary><span class="ktitle"><span class="pdt">Proteins &amp; meat packs</span><small class="khint" id="protsum">Pick your meats and packs for the week</small></span><span class="kchev" aria-hidden="true">▾</span></summary><div class="protbar" id="protbar"></div></details>
 <div class="slots" id="slots"></div>
 <div class="dtools">
 <label class="note" for="copyto">Copy this day to</label>
@@ -355,6 +418,7 @@ section.shop{margin-top:28px}
 <div class="ctl" style="margin-top:10px"><button id="backup">Download backup</button><button id="restore">Restore from backup</button><input type="file" id="restorefile" accept=".json,application/json" hidden><span class="note" id="bkmsg"></span></div>
 </section>
 </main>
+<button class="fab" id="fab" type="button">+ Add a meal</button>
 
 <script src="originals.js"></script>
 <script>
@@ -527,7 +591,11 @@ $("undo").onclick=()=>{if(!hist.length)return;myMsg=null;const keepDay=S.day;S=J
 addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$("undo").click()}});
 
 // ---------- render ----------
-function render(){renderHead();renderDays();renderDay();renderLib();renderShop();renderCalc();$("undo").disabled=!hist.length}
+function render(){renderHead();renderDays();renderDay();renderLib();renderShop();renderCalc();$("undo").disabled=!hist.length;$("fab").textContent=`+ Add to ${DAYN[S.day]} ${slotName(S.slot).toLowerCase()}`}
+// phone: after adding from the meal list, go back to the slot so you can see it
+function backToSlot(){if(!matchMedia("(max-width: 900px)").matches)return;const el=document.querySelector(`.slot[data-slot="${S.slot}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"center"})}
+// phone: jump to the meal list, opened, with the search box ready
+$("fab").onclick=()=>{const dd=$("libdd");dd.open=true;dd.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("q").focus({preventScroll:true}),350)};
 function renderCalc(){
   const c=S.calc;
   for(const k of ["cm","kg","goal","pkg"]){const el=$("c-"+k);if(document.activeElement!==el)el.value=String(c[k])}
@@ -646,6 +714,7 @@ function protCounts(){const c={},off=[];for(const d of DAYS)for(const s of ["l",
 function renderProt(){
   const el=$("protbar");if(!el)return;
   const {c,off}=protCounts(),sel=S.prot||[];
+  $("protsum").textContent=(S.packs&&S.packs.length?S.packs.map(p=>`${fmtW(p.g,"g")} ${pkName(p.t).toLowerCase()}`).join(" + "):sel.length?sel.map(k=>PROT.find(x=>x[0]===k)[1]).join(", "):"Pick your meats and packs for the week")+(sel.length&&off.length?` · ${off.length} off-list`:"");
   el.innerHTML=`<div class="dh"><h3 style="margin:0">This week's proteins</h3><span class="note">Pick up to 3 for lunches and dinners. Fewer meats in bigger packs means less waste.</span></div>
    <div class="chips" role="group" aria-label="This week's proteins">${PROT.map(([k,n])=>`<button data-prot="${k}" aria-pressed="${sel.includes(k)}">${n}${c[k]?` · ${c[k]}`:""}</button>`).join("")}</div>
    <p class="note" style="margin:6px 0 0">${protMsg?esc(protMsg)+" ":""}${sel.length?(off.length?`${off.length} lunch${off.length===1?"":"es"} or dinner${off.length===1?"":"s"} this week use${off.length===1?"s":""} something else.`:"Every lunch and dinner this week uses your proteins ✓"):"The numbers are how many lunches and dinners use each one this week."}</p>
@@ -933,7 +1002,7 @@ function itemHTML(it,s,i){
     ${batchTag(it,s)}${packTag(it,s,S.day)}
     <div class="rec" ${open?"":"hidden"}>${open?recPanel(it,s):""}</div>
     <div class="batchp" ${bopen?"":"hidden"}>${bopen?batchPanel(it,s,bkey):""}</div>
-    <div class="ctl"><button data-act="swap" title="Swap for a similar meal" aria-label="Swap ${esc(m.n)} for a similar meal">Swap</button><button data-act="minus" aria-label="Smaller portion">−</button><span class="sv">${it.s}×</span><button data-act="plus" aria-label="Bigger portion">+</button>${main&&!it.lo?`<button data-act="batch" aria-expanded="${bopen}" title="Cook extra and plan the leftovers">Batch</button>`:""}<button data-act="more" aria-expanded="false">Move</button><button data-act="del" aria-label="Remove ${esc(m.n)}">Remove</button></div>
+    <div class="ctl"><button data-act="swap" title="Swap for a similar meal" aria-label="Swap ${esc(m.n)} for a similar meal">Swap</button><button data-act="minus" aria-label="Smaller portion">−</button><span class="sv">${it.s}×</span><button data-act="plus" aria-label="Bigger portion">+</button>${main&&!it.lo?`<button data-act="batch" aria-expanded="${bopen}" title="Cook extra and plan the leftovers">Batch</button>`:""}<button data-act="more" aria-expanded="false">Move</button><button data-act="del" aria-label="Remove ${esc(m.n)}" title="Remove">✕</button></div>
     <div class="more" hidden><select data-f="day" aria-label="Day">${DAYS.map(x=>`<option ${x===S.day?"selected":""}>${x}</option>`).join("")}</select><select data-f="slot" aria-label="Slot">${SLOTS.map(([k,n])=>`<option value="${k}" ${k===s?"selected":""}>${n}</option>`).join("")}</select><button data-act="move">Move</button><button data-act="dup">Copy there</button></div>
   </div>`;
 }
@@ -1421,7 +1490,7 @@ $("q").addEventListener("input",renderLib);
 $("src").addEventListener("change",e=>{S.src=e.target.value;save();renderLib()});
 $("totals").addEventListener("click",e=>{const b=e.target.closest("[data-dtype]");if(!b)return;const k=b.dataset.dtype;change(()=>{S.dtype[S.day]=k})});
 $("list").addEventListener("click",e=>{
-  const a=e.target.closest("[data-add]");if(a){addItem(a.dataset.add);return}
+  const a=e.target.closest("[data-add]");if(a){addItem(a.dataset.add);backToSlot();return}
   const mf=e.target.closest("[data-mfp]");if(mf){const m=mealById(mf.dataset.mfp);navigator.clipboard.writeText(mfpText(m)).then(()=>{mf.textContent=m.serves>1?`Copied! Set servings to ${m.serves} in MFP`:"Copied! Paste into MFP"},()=>{mf.textContent="Couldn't copy"});setTimeout(()=>{mf.textContent="Copy for MyFitnessPal"},3500);return}
   const rb=e.target.closest("[data-rec]");if(rb){const r=rb.closest(".meal").querySelector(".rec");r.hidden=!r.hidden;rb.setAttribute("aria-expanded",!r.hidden);rb.textContent=r.hidden?"Recipe":"Hide recipe";return}
   const dc=e.target.closest("[data-delcustom]");if(dc){const id=dc.dataset.delcustom;change(()=>{S.custom=S.custom.filter(m=>m.id!==id);for(const d of DAYS)for(const [s] of SLOTS)S.plan[d][s]=S.plan[d][s].filter(it=>it.m!==id)})}
