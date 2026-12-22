@@ -337,6 +337,19 @@ button:hover{background:#e2e8f0;border-color:transparent}
 .aiset{margin-top:14px}.aiset summary{cursor:pointer;font-weight:700}
 @media (max-width:700px){.swl li{flex-direction:column}.swb{align-self:flex-end}}.prepdd{margin-top:28px}.prepdd .ctl{margin:8px 0 12px}.prepdd .aisles{margin-bottom:12px}
 .sessrow .link{background:none;border:0;padding:0;min-height:0;color:var(--acc);text-decoration:underline;font:inherit;font-weight:700;cursor:pointer;box-shadow:none}
+/* this week's cooks: recipe cards at the top of Sunday prep */
+.pcwrap{margin:4px 0 16px}.pcwrap h3{margin:0 0 8px;font-size:18px}
+.pcards{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,260px);gap:14px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory}
+.pcard{background:var(--card);border-radius:18px;padding:10px;box-shadow:var(--shadow);scroll-snap-align:start;display:flex;flex-direction:column}
+.pimg{position:relative;background:#f1ece4;border-radius:14px;aspect-ratio:16/10;display:grid;place-items:center}
+.pimg svg{height:96px;width:96px;margin-top:14px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.12))}
+.pemo{position:absolute;left:50%;top:calc(50% + 7px);transform:translate(-50%,-50%);font-size:20px;line-height:1}
+.pbadge{position:absolute;top:8px;left:8px;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--band);color:#fff;text-decoration:none}
+.pbadge.ig{background:#a0436f}.pbadge.tt{background:#111}.pbadge.yt{background:#c4302b}.pbadge.bk{background:#6b5a45}.pbadge.web{background:#2f6f62}.pbadge.own{background:var(--acc)}
+.pcard h4{margin:10px 2px 4px;font-size:16px;line-height:1.25}
+.pk{margin:auto 2px 0;font-size:14px;color:var(--mute)}.pk b{font-size:26px;color:var(--ink);margin-right:2px}
+.pwhen{margin:2px 2px 0;font-size:13px;color:var(--mute)}
+.pkey{display:flex;gap:12px;font-size:12px;color:var(--mute);margin:0 2px 6px}.pkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 </style>
 </head>
 <body>
@@ -469,6 +482,7 @@ button:hover{background:#e2e8f0;border-color:transparent}
 <details class="panel protdd prepdd" id="prepdd"><summary><span class="ktitle"><span class="pdt"><span aria-hidden="true">🥡</span> Sunday prep</span><small class="khint" id="prepsum">What to get ready for the week</small></span><span class="kchev" aria-hidden="true">▾</span></summary>
 <p class="note">Made from this week's plan: what to split, bake and freeze on Sunday, plus a reminder for each evening (defrost, box up leftovers, make more oats).</p>
 <div class="ctl"><button id="prepsend" title="Opens the share sheet on a phone (pick Notes), or copies the list">📝 Send to Notes</button><button id="prepclear">Untick all</button></div>
+<div id="prepcards"></div>
 <div class="aisles" id="prep"></div>
 </details>
 <section class="shop" aria-labelledby="shoph">
@@ -491,7 +505,7 @@ button:hover{background:#e2e8f0;border-color:transparent}
 </main>
 <button class="fab" id="fab" type="button">+ Add a meal</button>
 
-<script src="originals.js"></script>
+<script src="originals.js"></script><script src="web.js"></script>
 <script>
 {
 // ---------- foods (per 100 g/ml, or per item) ----------
@@ -598,7 +612,7 @@ function calcTargets(c){
 }
 const DEF_CALC = {cm:185,kg:88,goal:"maintain",pkg:2.2};
 const DEF_T = calcTargets(DEF_CALC).t;
-const BOOK = [...(window.ORIG_RECIPES||[]),...(window.BOOK_RECIPES||[])].map(r=>({id:r.id,n:r.name,t:r.type,url:/^(https:\/\/|recipes\/[a-z0-9-]+\.html$)/.test(r.url||"")?r.url:"",m:{k:+r.kcal||0,p:+r.protein||0,c:+r.carbs||0,f:+r.fat||0},book:r.book,page:r.page,serves:r.servings||1,lines:r.ingredients||[],method:r.method||[],time:r.time||"",est:!!r.est,tags:r.tags||[]}));
+const BOOK = [...(window.ORIG_RECIPES||[]),...(window.BOOK_RECIPES||[]),...(window.WEB_RECIPES||[])].map(r=>({id:r.id,n:r.name,t:r.type,site:r.site||"",url:/^(https:\/\/|recipes\/[a-z0-9-]+\.html$)/.test(r.url||"")?r.url:"",m:{k:+r.kcal||0,p:+r.protein||0,c:+r.carbs||0,f:+r.fat||0},book:r.book,page:r.page,serves:r.servings||1,lines:r.ingredients||[],method:r.method||[],time:r.time||"",est:!!r.est,tags:r.tags||[]}));
 const BOOKS = [...new Set(BOOK.map(b=>b.book))];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const DAYN = {Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday",Fri:"Friday",Sat:"Saturday",Sun:"Sunday"};
@@ -1178,6 +1192,43 @@ function renderPrep(){
   el.innerHTML=sun.length||days.length?`<div class="aisle"><h3><span aria-hidden="true">🧑‍🍳</span> Sunday</h3><ul>${sun.length?sun.map(li).join(""):`<li class="note">Nothing to do ahead on Sunday this week.</li>`}</ul></div>`+
     days.map(d=>`<div class="aisle"><h3><span aria-hidden="true">🌙</span> ${DAYN[d]} evening</h3><ul>${eve[d].map(li).join("")}</ul></div>`).join("")
     :`<p class="empty">Nothing to prep yet. Plan from your packs, or add overnight oats or a bake, and this fills itself in.</p>`;
+  renderPrepCards();
+}
+// ---------- this week's cooks: a card for each lunch/dinner you cook and each bake ----------
+const BAKE_RE=/brownie|muffin|cookie|\bbars?\b|bites|balls|loaf|bread|swirl|doughnut|flapjack|pancake|granola/i;
+function weekCooks(){
+  const C=new Map();
+  for(const d of DAYS)for(const [s,,type] of SLOTS)for(const it of S.plan[d][s]){const m=mealById(it.m);if(!m)continue;
+    const main=type==="lunch"||type==="dinner",bake=!main&&m.book&&(m.serves||1)>=3&&BAKE_RE.test(m.n);
+    if(!main&&!bake)continue;
+    const c=C.get(m.id)||(C.set(m.id,{m,bake,when:[],n:0,fz:false}),C.get(m.id));
+    c.n+=it.s;if(it.fz)c.fz=true;
+    if(!it.lo&&!it.fz){const w=bake?d:`${d} ${slotName(s).toLowerCase()}`;if(!c.when.includes(w))c.when.push(w)}}
+  return [...C.values()];
+}
+// a plate split by where the calories come from: protein, carbs, fat
+function plateSVG(m){
+  const x=macros(m),parts=[[x.p*4,"var(--p)","protein"],[x.c*4,"var(--c)","carbs"],[x.f*9,"var(--f)","fat"]],tot=parts.reduce((a,b)=>a+b[0],0)||1;
+  const P=t=>`${(50+38*Math.cos(t)).toFixed(2)} ${(50+38*Math.sin(t)).toFixed(2)}`;let a=-Math.PI/2,s="";
+  for(const [v,col] of parts){if(v<=0)continue;const sh=v/tot,b=a+2*Math.PI*sh;
+    s+=sh>0.999?`<circle cx="50" cy="50" r="38" style="fill:${col}"/>`:`<path d="M50 50L${P(a)}A38 38 0 ${sh>0.5?1:0} 1 ${P(b)}Z" style="fill:${col}" stroke="#fff" stroke-width="1.5"/>`;a=b}
+  const lab=parts.map(([v,,n])=>`${Math.round(100*v/tot)}% ${n}`).join(", ");
+  return `<svg viewBox="0 0 100 100" role="img" aria-label="Calories from ${lab}"><circle cx="50" cy="50" r="48" fill="#fff" stroke="#e1e7ef" stroke-width="2"/>${s}<circle cx="50" cy="50" r="16" fill="#fff"/></svg>`;
+}
+function srcBadge(m){
+  const u=recUrl(m);let h="";try{h=u?new URL(u,location.href).hostname:""}catch(e){}
+  const [t,c]=/(^|\.)instagram\.com$/.test(h)?["IG","ig"]:/(^|\.)tiktok\.com$/.test(h)?["TikTok","tt"]:/(^|\.)(youtube\.com|youtu\.be)$/.test(h)?["YouTube","yt"]
+    :m.custom?["My meal","own"]:m.site?[m.site,"web"]:m.book&&!/my site/i.test(m.book)?["Book","bk"]:["Recipe","rc"];
+  return u?`<a class="pbadge ${c}" href="${esc(u)}" target="_blank" rel="noopener" title="Open the recipe">${esc(t)} <span aria-hidden="true">↗</span></a>`:`<span class="pbadge ${c}">${esc(t)}</span>`;
+}
+function renderPrepCards(){
+  const el=$("prepcards");if(!el)return;const W=weekCooks();
+  if(!W.length){el.innerHTML="";return}
+  el.innerHTML=`<div class="pcwrap"><h3>This week's cooks</h3><p class="pkey"><span><i style="background:var(--p)"></i>Protein</span><span><i style="background:var(--c)"></i>Carbs</span><span><i style="background:var(--f)"></i>Fat</span></p><div class="pcards">`+
+    W.map(({m,bake,when,n,fz})=>{const x=macros(m),por=+n.toFixed(2);
+      const w=when.length?andList(when):fz?"From the freezer":"Leftovers";
+      return `<article class="pcard"><div class="pimg">${srcBadge(m)}${plateSVG(m)}<span class="pemo" aria-hidden="true">${emo(m)}</span></div>
+        <h4>${esc(m.n)}</h4><p class="pk"><b>${fmt(x.k)}</b>kcal${bake?" each":""}</p><p class="pwhen">${por} portion${por===1?"":"s"} · ${esc(w)}</p></article>`}).join("")+`</div></div>`;
 }
 // ---------- a food emoji for every meal, picked from its name (first match wins, so order matters) ----------
 const EMO=[[/omelette|scrambled|\beggs?\b|frittata|shakshuka/,"🍳"],[/smoothie|shake|sports drink|juice|latte|mocha|frappe/,"🥤"],[/pancake|waffle|crepe/,"🥞"],[/brownie|cookie|biscuit|\bbars?\b|flapjack|energy balls?|bites\b(?!.*rice)/,"🍪"],[/muffin|cupcake/,"🧁"],[/doughnut|donut/,"🍩"],
@@ -1206,7 +1257,7 @@ function recUrl(m){
 let recSlot="";
 function recPanel(it,slot){recSlot=slot||recSlot;
   const m=mealById(it.m);if(!m)return "";
-  const url=recUrl(m),link=url?`<p><a href="${esc(url)}" target="_blank" rel="noopener">Open the full recipe page</a></p>`:"";
+  const url=recUrl(m),link=url?`<p><a href="${esc(url)}" target="_blank" rel="noopener">${m.site?`Open the method on ${esc(m.site)}`:"Open the full recipe page"}</a></p>`:"";
   if(it.lo)return `<p>These are leftovers from ${DAYN[it.lo.d]}'s ${slotName(it.lo.s).toLowerCase()}. Just reheat until it's piping hot all the way through (only reheat once).</p>${link}`;
   if(m.custom)return `<p>This is one of your own meals, so there's no recipe saved for it.</p>`;
   if(m.book&&it.pk){
