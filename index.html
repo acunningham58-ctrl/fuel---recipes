@@ -621,20 +621,23 @@ function fixState(o){
   o.targets=Object.assign(clone(DEF_T),o.targets||{});o.dtype=Object.assign(clone(DEF_DT),o.dtype||{});
   for(const d of DAYS)if(!o.targets[o.dtype[d]])o.dtype[d]="train";
   o.calc=Object.assign(clone(DEF_CALC),o.calc||{});delete o.calc.age;delete o.calc.sex;
-  o.custom=o.custom||[];o.ticks=o.ticks||{};o.pantry=Array.isArray(o.pantry)?o.pantry:[];o.likes=Array.isArray(o.likes)?o.likes:[];o.useKitchen=!!o.useKitchen;o.prot=Array.isArray(o.prot)?o.prot.slice(0,3):[];o.freezer=Array.isArray(o.freezer)?o.freezer.filter(x=>x&&x.id&&(x.k==="meat"&&PACKT[x.t]&&+x.g>0||x.k==="meal"&&x.m&&+x.n>0||x.k==="other"&&x.txt)).slice(0,40):[];o.prepTicks=o.prepTicks&&typeof o.prepTicks==="object"?o.prepTicks:{};o.packs=Array.isArray(o.packs)?o.packs.filter(p=>p&&PACKT[p.t]&&+p.g>0).map(p=>({t:p.t,g:+p.g})).slice(0,8):[];o.sess=fixSess(o.sess);o.dislikes=Array.isArray(o.dislikes)?o.dislikes.filter(x=>typeof x==="string").slice(0,200):[];o.aiUrl=/^https:\/\/[^\s"<>]+$/.test(o.aiUrl||"")?o.aiUrl:"";o.filter=o.filter||"all";o.src=o.src||"";o.v=3;return o;
+  o.custom=o.custom||[];o.ticks=o.ticks||{};o.pantry=Array.isArray(o.pantry)?o.pantry:[];o.likes=Array.isArray(o.likes)?o.likes:[];o.useKitchen=!!o.useKitchen;o.prot=Array.isArray(o.prot)?o.prot.slice(0,3):[];o.freezer=Array.isArray(o.freezer)?o.freezer.filter(x=>x&&x.id&&(x.k==="meat"&&PACKT[x.t]&&+x.g>0||x.k==="meal"&&x.m&&+x.n>0||x.k==="other"&&x.txt)).slice(0,40):[];o.prepTicks=o.prepTicks&&typeof o.prepTicks==="object"?o.prepTicks:{};o.packs=Array.isArray(o.packs)?o.packs.filter(p=>p&&PACKT[p.t]&&+p.g>0).map(p=>({t:p.t,g:+p.g})).slice(0,8):[];o.sess=fixSess(o.sess);o.mtime=fixMtime(o.mtime);o.dislikes=Array.isArray(o.dislikes)?o.dislikes.filter(x=>typeof x==="string").slice(0,200):[];o.aiUrl=/^https:\/\/[^\s"<>]+$/.test(o.aiUrl||"")?o.aiUrl:"";o.filter=o.filter||"all";o.src=o.src||"";o.v=3;return o;
 }
 const TT = d=>S.targets[S.dtype[d]];
 // ---------- timeline: meal times built around your session ----------
 const SESS_K={train:{n:"Rugby training",e:"🏉",len:90},gym:{n:"CrossFit",e:"🏋️",len:60},match:{n:"Match",e:"🏉",len:100}};
 const DEF_SESS={Tue:{k:"train",t:"19:00"},Thu:{k:"train",t:"19:00"},Sat:{k:"match",t:"15:00"}};
 function fixSess(x){const o={};if(x===undefined)return clone(DEF_SESS);if(!x||typeof x!=="object")return o;for(const d of DAYS){const v=x[d];if(v&&SESS_K[v.k]&&/^\d{2}:\d{2}$/.test(v.t||""))o[d]={k:v.k,t:v.t}}return o}
+// your own meal times (set in the hub): {Day:{slot:"HH:MM"}}
+function fixMtime(x){const o={};if(!x||typeof x!=="object")return o;for(const d of DAYS){const v=x[d];if(!v||typeof v!=="object")continue;const r={};for(const [s] of SLOTS)if(/^\d{2}:\d{2}$/.test(v[s]||""))r[s]=v[s];if(Object.keys(r).length)o[d]=r}return o}
 const BASE_MIN={b:480,s1:630,l:780,pre:960,d:1140,s2:1290};
 const toMin=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||"");return m?+m[1]*60+ +m[2]:null};
 const fmtT=m=>{m=Math.round(m/15)*15;let h=Math.floor(m/60)%24;const mi=m%60,ap=h>=12?"pm":"am";h=h%12||12;return h+(mi?":"+String(mi).padStart(2,"0"):"")+ap};
 // returns the time of each slot (minutes after midnight) and a short reason, for days with a session
 function dayTimes(d){
   const ss=S.sess&&S.sess[d],T=ss?toMin(ss.t):null,o=Object.assign({},BASE_MIN);let why={};
-  if(!ss||T==null)return {o,why,ss:null};
+  const own=()=>{const M=S.mtime&&S.mtime[d];if(M)for(const [s] of SLOTS){const v=toMin(M[s]);if(v!=null){o[s]=v;why[s]="your time"}}};
+  if(!ss||T==null){own();return {o,why,ss:null,own:!!(S.mtime&&S.mtime[d])}}
   const E=T+SESS_K[ss.k].len,kick=ss.k==="match"?"kick-off":"the session";
   if(ss.k==="match"){o.b=Math.max(420,T-360);o.l=T-180;o.s1=Math.round((o.b+o.l)/2/15)*15;o.pre=T-75;o.s2=E+15;o.d=E+150;
     why={b:"about 6 h before kick-off",s1:"keep sipping fluids",l:"about 3 h before kick-off",pre:"last top-up before the warm-up",s2:"straight after the final whistle",d:"recovery meal"}}
@@ -648,7 +651,7 @@ function dayTimes(d){
     why={b:"about 2½ h before "+kick,s1:"recovery snack after"}}
   else{o.pre=Math.max(330,T-45);o.b=E+30;o.s1=o.b+150;o.l=o.s1+150;
     why={pre:"small carb top-up before",b:"recovery breakfast after"}}
-  return {o,why,ss,T,E};
+  own();return {o,why,ss,T,E,own:!!(S.mtime&&S.mtime[d])};
 }
 function sessRow(d){const ss=S.sess&&S.sess[d]||null;
   return `<div class="sessrow"><label for="ss-k"><span aria-hidden="true">🕒</span> Session</label><select id="ss-k" aria-label="Session today"><option value="">None (standard times)</option>${Object.entries(SESS_K).map(([k,v])=>`<option value="${k}" ${ss&&ss.k===k?"selected":""}>${v.n}</option>`).join("")}</select>${ss?`<input type="time" id="ss-t" value="${esc(ss.t)}" step="900" aria-label="Start time">`:""}<small class="note">${ss?"Meal times are planned around it.":"Add one to plan meal times around it."}</small></div>`}
@@ -745,13 +748,13 @@ function renderDay(){
   $("hint").innerHTML=html;renderProt();
   const dd=$("filldd");if(dd)dd.addEventListener("toggle",()=>{fillOpen=dd.open});
   // slots
-  const TL=dayTimes(d),order=TL.ss?SLOTS.slice().sort((a,b)=>TL.o[a[0]]-TL.o[b[0]]):SLOTS;let marked=!TL.ss;
+  const TL=dayTimes(d),order=TL.ss||TL.own?SLOTS.slice().sort((a,b)=>TL.o[a[0]]-TL.o[b[0]]):SLOTS;let marked=!TL.ss;
   const sessDiv=()=>{const k=SESS_K[TL.ss.k];return `<div class="sessmark"><span aria-hidden="true">${k.e}</span> <b>${esc(k.n)}</b> ${fmtT(TL.T)}–${fmtT(TL.E)}</div>`};
   $("slots").innerHTML=order.map(([s,name])=>{
     let pre="";if(!marked&&TL.o[s]>TL.T){marked=true;pre=sessDiv()}
     const items=S.plan[d][s],st=sumItems(items),cap=slotCap(s),pk=st.k/(T.k||1),pp=st.p/(T.p||1),heavy=pk>cap||pp>cap;
     return pre+`<div class="slot${s===S.slot?" sel":""}" data-slot="${s}" data-emo="${SLOT_EMO[s]||""}" tabindex="0" aria-label="${name}${s===S.slot?", selected":""}">
-      <div class="sh"><h3>${name} <small class="stime">${TL.ss?`${fmtT(TL.o[s])}${TL.why[s]?` · ${esc(TL.why[s])}`:""}`:SLOT_TIME[s]}</small></h3><span>${items.length?`${fmt(st.k)} kcal · ${r0(st.p)}g P · <b class="${heavy?"miss":""}">${r0(pk*100)}% of day</b>`:""}</span></div>
+      <div class="sh"><h3>${name} <small class="stime">${TL.ss||TL.own?`${fmtT(TL.o[s])}${TL.why[s]?` · ${esc(TL.why[s])}`:""}`:SLOT_TIME[s]}</small></h3><span>${items.length?`${fmt(st.k)} kcal · ${r0(st.p)}g P · <b class="${heavy?"miss":""}">${r0(pk*100)}% of day</b>`:""}</span></div>
       ${heavy?`<p class="warn">This is ${r0(Math.max(pk,pp)*100)}% of today's ${pk>=pp?"calories":"protein"}. The Bulls advice is to eat every 3–4 hours rather than load one meal, so keep ${slotType(s)==="snack"?"a snack under 20%":"a main meal under 30%"}. Try a smaller portion here and top up a snack instead.</p>`:""}
       <p class="tip">${esc((TIPS_DT[S.dtype[d]]||{})[s]||TIPS[s])}</p>
       ${items.length?items.map((it,i)=>itemHTML(it,s,i)).join(""):`<p class="empty">${s===S.slot?"Pick a meal from the library to add it here.":"Empty. Tap to select, or drag a meal here."}</p>`}
