@@ -278,6 +278,40 @@ input,select{border-radius:12px}
   .trow{grid-template-columns:62px minmax(0,1fr) auto;gap:8px}
   .tname{font-size:17px}
 }
+/* ---------- calmer, less boxy: the day is one timeline, meals are rows with a food emoji ---------- */
+:root{--soft:#eef2f7}
+button{background:var(--soft);border-color:transparent}
+button:hover{background:#e2e8f0;border-color:transparent}
+.slots{gap:0;margin-top:14px;background:var(--card);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+.slot{background:transparent;box-shadow:none;border-radius:0;padding:16px 18px 14px 70px;position:relative}
+.slot+.slot{border-top:1px solid var(--line)}
+.slot::before{content:attr(data-emo);position:absolute;left:18px;top:14px;width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:19px;line-height:1}
+.slot.sel{background:var(--sel);box-shadow:inset 4px 0 0 var(--acc)}
+.slot.sel::before{background:#fff}
+.item{background:transparent;border:0;border-radius:0;padding:8px 0 6px}
+.item+.item{border-top:1px dashed var(--line)}
+.it{display:grid;grid-template-columns:32px minmax(0,1fr);gap:2px 8px;align-items:center}
+.it .emo{margin-right:0}.it .recbtn{justify-self:start}
+.it .mac{grid-column:2;color:var(--mute)}
+.emo{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--soft);font-size:18px;line-height:1;margin-right:8px;flex:none;vertical-align:middle;text-decoration:none}
+.item .ctl{padding-left:40px}
+.step{display:inline-flex;align-items:center;background:var(--soft);border-radius:999px}
+.step button{background:transparent}.step button:hover{background:#e2e8f0}
+.list{gap:0}
+.meal{border:0;border-radius:0;background:transparent;border-bottom:1px solid var(--line);padding:10px 2px}
+.meal .in{display:flex;align-items:center}
+.picks li{border:0;background:var(--card)}
+.picks li .emo{width:28px;height:28px;font-size:16px}
+.lotag{border-width:0;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--accD)}
+.pktag{border-width:0;background:color-mix(in srgb,var(--band) 10%,transparent);color:var(--band)}
+.aisle{background:transparent;box-shadow:none;padding:0}
+.aisle h3{display:flex;align-items:center;gap:6px;border-bottom:2px solid var(--line);padding-bottom:4px}
+@media(max-width:560px){
+  .slot{padding:14px 12px 12px 56px}
+  .slot::before{left:12px;width:34px;height:34px;font-size:17px}
+  .item .ctl{padding-left:0}
+  .sh{flex-wrap:wrap;gap:0 8px}.sh span{width:100%}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -638,7 +672,7 @@ function renderDay(){
     // a dropdown: one line when closed (closed by default on phones), the full list when open
     html=`<details class="fill" id="filldd" ${fillOpen?"open":""}><summary><span class="fsum">Still to go: <b>${fmt(rem.k)} kcal</b>, ${r0(Math.max(0,rem.p))}g protein<span class="fmore">, ${r0(Math.max(0,rem.c))}g carbs, ${r0(Math.max(0,rem.f))}g fat</span></span><span class="fbtn">${fillPicks.length?`${fillPicks.length} meal idea${fillPicks.length===1?"":"s"}`:"Ideas"}<span class="fchev" aria-hidden="true">▾</span></span></summary>`+
       (fillPicks.length?`<p class="fh">Suggested to fill the gap:</p><ul class="picks">${fillPicks.map((p,i)=>{const m=mealById(p.m),mm=macros(m);
-        return `<li><span><b>${esc(slotName(p.slot))}:</b> ${esc(m.n)}${p.s!==1?` <b>${p.s}×</b>`:""} ${myTags(m)}<br><small>${fmt(mm.k*p.s)} kcal · ${r0(mm.p*p.s)}g P · ${r0(mm.c*p.s)}g C · ${r0(mm.f*p.s)}g F</small></span><button data-fill="${i}">Add</button></li>`}).join("")}</ul>
+        return `<li><span>${emoTag(m)}<b>${esc(slotName(p.slot))}:</b> ${esc(m.n)}${p.s!==1?` <b>${p.s}×</b>`:""} ${myTags(m)}<br><small>${fmt(mm.k*p.s)} kcal · ${r0(mm.p*p.s)}g P · ${r0(mm.c*p.s)}g C · ${r0(mm.f*p.s)}g F</small></span><button data-fill="${i}">Add</button></li>`}).join("")}</ul>
         <p class="note">With all of these: ${(()=>{const h=hitPct(d,fillPicks);return MAC.map(([x,n])=>{const v=h[x],ok=Math.abs(v-100)<=5;return `${n} <b class="${ok?"hit":"miss"}">${r0(v)}%${ok?" ✓":v<100?" (under)":" (over)"}</b>`}).join(" · ")})()}<br><small>Target is 95–105% of each.</small></p>
         <div class="ctl"><button class="go" data-fillall>Add all</button><button data-fillshuffle>Other ideas</button></div>`
       :`<p>No good fit in the library right now. Try adding a meal or a bigger portion.</p>`)+`</details>`;
@@ -649,7 +683,7 @@ function renderDay(){
   // slots
   $("slots").innerHTML=SLOTS.map(([s,name])=>{
     const items=S.plan[d][s],st=sumItems(items),cap=slotCap(s),pk=st.k/(T.k||1),pp=st.p/(T.p||1),heavy=pk>cap||pp>cap;
-    return `<div class="slot${s===S.slot?" sel":""}" data-slot="${s}" tabindex="0" aria-label="${name}${s===S.slot?", selected":""}">
+    return `<div class="slot${s===S.slot?" sel":""}" data-slot="${s}" data-emo="${SLOT_EMO[s]||""}" tabindex="0" aria-label="${name}${s===S.slot?", selected":""}">
       <div class="sh"><h3>${name} <small class="stime">${SLOT_TIME[s]}</small></h3><span>${items.length?`${fmt(st.k)} kcal · ${r0(st.p)}g P · <b class="${heavy?"miss":""}">${r0(pk*100)}% of day</b>`:""}</span></div>
       ${heavy?`<p class="warn">This is ${r0(Math.max(pk,pp)*100)}% of today's ${pk>=pp?"calories":"protein"}. The Bulls advice is to eat every 3–4 hours rather than load one meal, so keep ${slotType(s)==="snack"?"a snack under 20%":"a main meal under 30%"}. Try a smaller portion here and top up a snack instead.</p>`:""}
       <p class="tip">${esc((TIPS_DT[S.dtype[d]]||{})[s]||TIPS[s])}</p>
@@ -963,6 +997,21 @@ function notOnList(m){
   return out;
 }
 const needNote=m=>{const n=notOnList(m);return n.length?`<p class="note need">Not on the shopping list, so you'll need to get these if you don't have them in: ${esc(n.join(", "))}.</p>`:""};
+// ---------- a food emoji for every meal, picked from its name (first match wins, so order matters) ----------
+const EMO=[[/omelette|scrambled|\beggs?\b|frittata|shakshuka/,"🍳"],[/smoothie|shake|sports drink|juice|latte|mocha|frappe/,"🥤"],[/pancake|waffle|crepe/,"🥞"],[/brownie|cookie|biscuit|\bbars?\b|flapjack|energy balls?|bites\b(?!.*rice)/,"🍪"],[/muffin|cupcake/,"🧁"],[/doughnut|donut/,"🍩"],
+  [/overnight oats|porridge|\boats\b|granola|bran|cereal|muesli|weetabix/,"🥣"],[/bagel/,"🥯"],[/french toast|eggy bread/,"🍞"],
+  [/burger/,"🍔"],[/pizza/,"🍕"],[/taco|nacho/,"🌮"],[/burrito|wrap|fajita|quesadilla|tortilla|enchilada/,"🌯"],[/sandwich|toastie|\bsub\b|baguette|melt|panini/,"🥪"],
+  [/sushi|poke/,"🍣"],[/noodle|ramen|pad thai|chow mein|lo mein|udon/,"🍜"],[/spaghetti|pasta|bolognese|lasagne|lasagna|macaroni|mac (and|&)|penne|carbonara|gnocchi|orzo|linguine|tagliatelle/,"🍝"],
+  [/soup|stew|chilli|casserole|hotpot|\bpot\b|goulash|ragu/,"🍲"],[/curry|katsu|tikka|korma|masala|\bdh?al\b|biryani|massaman|jalfrezi|saag/,"🍛"],[/rice cake|cracker/,"🍘"],[/risotto|paella|fried rice|nasi goreng|\brice\b/,"🍚"],
+  [/salad|bowl/,"🥗"],[/prawn|shrimp/,"🍤"],[/salmon|tuna|\bcod\b|fish|mackerel|haddock|sardine/,"🐟"],[/steak/,"🥩"],[/sausage|hot dog|banger/,"🌭"],[/bacon|\bham\b|pork|gammon|\bblt\b/,"🥓"],
+  [/chicken|turkey|wings|drumstick/,"🍗"],[/beef|mince|meatball/,"🥩"],[/potato|wedges|chips|fries|mash/,"🥔"],[/cheesecake|cake|swirl|\bbuns?\b|loaf|bread/,"🍰"],
+  [/yogurt|yoghurt|skyr|pudding|mousse|ice cream/,"🍨"],[/banana/,"🍌"],[/apple/,"🍎"],[/berr/,"🫐"],[/\bnuts?\b|peanut/,"🥜"],[/cheese|cottage/,"🧀"],[/tofu|veg|bean|lentil|chickpea|aubergine/,"🥦"],[/toast/,"🍞"]];
+const EMO_T={breakfast:"🍳",lunch:"🥪",dinner:"🍽️",snack:"🍎"};
+const emoC=new Map();
+function emo(m){if(!m)return "🍽️";if(emoC.has(m.id))return emoC.get(m.id);const n=m.n.toLowerCase();let e=EMO_T[m.t]||"🍽️";for(const [re,x] of EMO)if(re.test(n)){e=x;break}emoC.set(m.id,e);return e}
+const emoTag=m=>`<span class="emo" aria-hidden="true">${emo(m)}</span>`;
+const SLOT_EMO={b:"🌅",s1:"☕",l:"🥪",pre:"⚡",d:"🍽️",s2:"🌙"};
+const AISLE_EMO={"Meat & fish":"🥩","Dairy & eggs":"🥛","Fruit & veg":"🥦","Bakery":"🍞","Cupboard":"🥫","Frozen":"🧊","Drinks":"🧃"};
 // ---------- recipe inside the plan ----------
 const openRec=new Set();   // which planned meals have their recipe open
 const onSite=/github\.io$|netlify\.app$/.test(location.hostname);
@@ -998,11 +1047,11 @@ function itemHTML(it,s,i){
   const m=mealById(it.m);if(!m)return "";
   const open=openRec.has(S.day+"|"+s+"|"+i),bkey=S.day+"|"+s+"|"+i,bopen=batchOpen.has(bkey),main=s==="l"||s==="d";
   return `<div class="item" draggable="true" data-s="${s}" data-i="${i}">
-    <div class="it"><button class="in recbtn" data-act="rec" aria-expanded="${open}" title="Show the recipe">${esc(m.n)} <span class="rarr" aria-hidden="true">${open?"▾":"▸"}</span></button>${macLine(itemMac(it))}</div>
+    <div class="it">${emoTag(m)}<button class="in recbtn" data-act="rec" aria-expanded="${open}" title="Show the recipe">${esc(m.n)} <span class="rarr" aria-hidden="true">${open?"▾":"▸"}</span></button>${macLine(itemMac(it))}</div>
     ${batchTag(it,s)}${packTag(it,s,S.day)}
     <div class="rec" ${open?"":"hidden"}>${open?recPanel(it,s):""}</div>
     <div class="batchp" ${bopen?"":"hidden"}>${bopen?batchPanel(it,s,bkey):""}</div>
-    <div class="ctl"><button data-act="swap" title="Swap for a similar meal" aria-label="Swap ${esc(m.n)} for a similar meal">Swap</button><button data-act="minus" aria-label="Smaller portion">−</button><span class="sv">${it.s}×</span><button data-act="plus" aria-label="Bigger portion">+</button>${main&&!it.lo?`<button data-act="batch" aria-expanded="${bopen}" title="Cook extra and plan the leftovers">Batch</button>`:""}<button data-act="more" aria-expanded="false">Move</button><button data-act="del" aria-label="Remove ${esc(m.n)}" title="Remove">✕</button></div>
+    <div class="ctl"><button data-act="swap" title="Swap for a similar meal" aria-label="Swap ${esc(m.n)} for a similar meal">Swap</button><span class="step"><button data-act="minus" aria-label="Smaller portion">−</button><span class="sv">${it.s}×</span><button data-act="plus" aria-label="Bigger portion">+</button></span>${main&&!it.lo?`<button data-act="batch" aria-expanded="${bopen}" title="Cook extra and plan the leftovers">Batch</button>`:""}<button data-act="more" aria-expanded="false">Move</button><button data-act="del" aria-label="Remove ${esc(m.n)}" title="Remove">✕</button></div>
     <div class="more" hidden><select data-f="day" aria-label="Day">${DAYS.map(x=>`<option ${x===S.day?"selected":""}>${x}</option>`).join("")}</select><select data-f="slot" aria-label="Slot">${SLOTS.map(([k,n])=>`<option value="${k}" ${k===s?"selected":""}>${n}</option>`).join("")}</select><button data-act="move">Move</button><button data-act="dup">Copy there</button></div>
   </div>`;
 }
@@ -1060,7 +1109,7 @@ function renderKitchen(){
   ranked.forEach(take);
   const msg=myMsg?`<p class="mfmsg">${myMsg.n?`✓ Updated ${myMsg.n} meal${myMsg.n===1?"":"s"} in your week to use your foods, still on target. <b>Undo</b> (top right) puts them back.`:"Your week already uses your foods where it can, so nothing needed changing."}</p>`:"";
   $("mymeals").innerHTML=msg+`<p><button data-myweek class="primary">Update my week with these foods</button></p><h3>Meals you could make</h3><p class="note">Best matches for your foods. <b>+</b> adds one to ${DAYN[S.day]}'s plan in the right meal slot.</p>`+
-    (top.length?`<ul class="picks">${top.map(m=>{const mm=macros(m);return `<li><span><b>${TYPE_N[m.t]||""}:</b> ${esc(m.n)} ${myTags(m)}<br><small>${fmt(mm.k)} kcal · ${r0(mm.p)}g P · ${r0(mm.c)}g C · ${r0(mm.f)}g F</small></span><button data-myadd="${esc(m.id)}" aria-label="Add ${esc(m.n)} to ${DAYN[S.day]}">+</button></li>`}).join("")}</ul>`:`<p class="note">No meals match those yet. Try adding something more common, like chicken or rice.</p>`);
+    (top.length?`<ul class="picks">${top.map(m=>{const mm=macros(m);return `<li><span>${emoTag(m)}<b>${TYPE_N[m.t]||""}:</b> ${esc(m.n)} ${myTags(m)}<br><small>${fmt(mm.k)} kcal · ${r0(mm.p)}g P · ${r0(mm.c)}g C · ${r0(mm.f)}g F</small></span><button data-myadd="${esc(m.id)}" aria-label="Add ${esc(m.n)} to ${DAYN[S.day]}">+</button></li>`}).join("")}</ul>`:`<p class="note">No meals match those yet. Try adding something more common, like chicken or rice.</p>`);
 }
 function addPantry(txt,list){
   list=list||"pantry";
@@ -1128,7 +1177,7 @@ function renderLib(){
   $("libhint").textContent=`${list.length} meal${list.length===1?"":"s"}${S.filter!=="all"?` · ${(F.find(f=>f[0]===S.filter)||["",""])[1].toLowerCase()}`:""}${S.useKitchen&&hasMyFoods()?" · my foods":""} · tap to search and add`;
   const mfpBtn=m=>`<button data-mfp="${esc(m.id)}" style="min-height:30px">Copy for MyFitnessPal</button>`;
   $("list").innerHTML=list.length?list.map(m=>`<div class="meal" draggable="true" data-meal="${esc(m.id)}">
-    <span class="in">${esc(m.n)}</span><button class="add" data-add="${esc(m.id)}" aria-label="Add ${esc(m.n)}">+</button>
+    <span class="in">${emoTag(m)}${esc(m.n)}</span><button class="add" data-add="${esc(m.id)}" aria-label="Add ${esc(m.n)}">+</button>
     ${macLine(macros(m))}${myTags(m)}
     ${m.custom?`<span class="ing">Your meal · <button data-delcustom="${esc(m.id)}" style="min-height:30px">Delete</button></span>`
      :m.book?`<span class="ing">${esc(m.book)}${m.page?`, p.${m.page}`:""}${m.url?` · <a href="${esc(m.url)}" target="_blank" rel="noopener">open on site</a>`:""} · makes ${m.serves}${m.est?" · macros estimated":""}${m.tags.includes("check macros")?" · book's macros look off, check the page":""} · ${mfpBtn(m)} <button data-rec style="min-height:30px" aria-expanded="false">Recipe</button></span>
@@ -1239,7 +1288,7 @@ function renderShop(){
   const order=["Meat & fish","Dairy & eggs","Fruit & veg","Bakery","Cupboard","Frozen","Drinks"];
   const li=r=>{const done=!!S.ticks[r.tick];return `<li class="${done?"done":""}"><label><input type="checkbox" data-tick="${esc(r.tick)}" ${done?"checked":""}><span>${esc(r.name)}</span><span class="q">${esc(r.amt)}</span></label>${r.from&&r.from.length?`<p class="bl">For ${esc(r.from.slice(0,3).join(", "))}${r.from.length>3?` +${r.from.length-3} more`:""}</p>`:""}</li>`};
   const buy=rows.filter(r=>!r.have),have=rows.filter(r=>r.have);
-  let html=order.map(a=>{const rs=buy.filter(r=>r.aisle===a).sort((x,y)=>x.name.localeCompare(y.name));return rs.length?`<div class="aisle"><h3>${a}</h3><ul>${rs.map(li).join("")}</ul></div>`:""}).join("");
+  let html=order.map(a=>{const rs=buy.filter(r=>r.aisle===a).sort((x,y)=>x.name.localeCompare(y.name));return rs.length?`<div class="aisle"><h3><span aria-hidden="true">${AISLE_EMO[a]||""}</span> ${a}</h3><ul>${rs.map(li).join("")}</ul></div>`:""}).join("");
   // a staple that's already on the list as a proper amount doesn't need repeating
   const listed=new Set(rows.map(r=>shopKey(r.name)));
   const st=Object.entries(staples).filter(([k])=>!listed.has(k)).map(([,v])=>v).sort((x,y)=>x.name.localeCompare(y.name));
