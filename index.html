@@ -336,6 +336,7 @@ button:hover{background:#e2e8f0;border-color:transparent}
 .nope{margin-top:12px}.nope h3{margin:0 0 6px}
 .aiset{margin-top:14px}.aiset summary{cursor:pointer;font-weight:700}
 @media (max-width:700px){.swl li{flex-direction:column}.swb{align-self:flex-end}}.prepdd{margin-top:28px}.prepdd .ctl{margin:8px 0 12px}.prepdd .aisles{margin-bottom:12px}
+.sessrow .link{background:none;border:0;padding:0;min-height:0;color:var(--acc);text-decoration:underline;font:inherit;font-weight:700;cursor:pointer;box-shadow:none}
 </style>
 </head>
 <body>
@@ -621,7 +622,7 @@ function fixState(o){
   o.targets=Object.assign(clone(DEF_T),o.targets||{});o.dtype=Object.assign(clone(DEF_DT),o.dtype||{});
   for(const d of DAYS)if(!o.targets[o.dtype[d]])o.dtype[d]="train";
   o.calc=Object.assign(clone(DEF_CALC),o.calc||{});delete o.calc.age;delete o.calc.sex;
-  o.custom=o.custom||[];o.ticks=o.ticks||{};o.pantry=Array.isArray(o.pantry)?o.pantry:[];o.likes=Array.isArray(o.likes)?o.likes:[];o.useKitchen=!!o.useKitchen;o.prot=Array.isArray(o.prot)?o.prot.slice(0,3):[];o.freezer=Array.isArray(o.freezer)?o.freezer.filter(x=>x&&x.id&&(x.k==="meat"&&PACKT[x.t]&&+x.g>0||x.k==="meal"&&x.m&&+x.n>0||x.k==="other"&&x.txt)).slice(0,40):[];o.prepTicks=o.prepTicks&&typeof o.prepTicks==="object"?o.prepTicks:{};o.packs=Array.isArray(o.packs)?o.packs.filter(p=>p&&PACKT[p.t]&&+p.g>0).map(p=>({t:p.t,g:+p.g})).slice(0,8):[];o.sess=fixSess(o.sess);o.mtime=fixMtime(o.mtime);o.dislikes=Array.isArray(o.dislikes)?o.dislikes.filter(x=>typeof x==="string").slice(0,200):[];o.aiUrl=/^https:\/\/[^\s"<>]+$/.test(o.aiUrl||"")?o.aiUrl:"";o.filter=o.filter||"all";o.src=o.src||"";o.v=3;return o;
+  o.custom=o.custom||[];o.ticks=o.ticks||{};o.pantry=Array.isArray(o.pantry)?o.pantry:[];o.likes=Array.isArray(o.likes)?o.likes:[];o.useKitchen=!!o.useKitchen;o.prot=Array.isArray(o.prot)?o.prot.slice(0,3):[];o.freezer=Array.isArray(o.freezer)?o.freezer.filter(x=>x&&x.id&&(x.k==="meat"&&PACKT[x.t]&&+x.g>0||x.k==="meal"&&x.m&&+x.n>0||x.k==="other"&&x.txt)).slice(0,40):[];o.prepTicks=o.prepTicks&&typeof o.prepTicks==="object"?o.prepTicks:{};o.packs=Array.isArray(o.packs)?o.packs.filter(p=>p&&PACKT[p.t]&&+p.g>0).map(p=>({t:p.t,g:+p.g})).slice(0,8):[];o.sess=fixSess(o.sess);o.sessx=fixSessx(o.sessx);o.mtime=fixMtime(o.mtime);o.dislikes=Array.isArray(o.dislikes)?o.dislikes.filter(x=>typeof x==="string").slice(0,200):[];o.aiUrl=/^https:\/\/[^\s"<>]+$/.test(o.aiUrl||"")?o.aiUrl:"";o.filter=o.filter||"all";o.src=o.src||"";o.v=3;return o;
 }
 const TT = d=>S.targets[S.dtype[d]];
 // ---------- timeline: meal times built around your session ----------
@@ -630,12 +631,18 @@ const DEF_SESS={Tue:{k:"train",t:"19:00"},Thu:{k:"train",t:"19:00"},Sat:{k:"matc
 function fixSess(x){const o={};if(x===undefined)return clone(DEF_SESS);if(!x||typeof x!=="object")return o;for(const d of DAYS){const v=x[d];if(v&&SESS_K[v.k]&&/^\d{2}:\d{2}$/.test(v.t||""))o[d]={k:v.k,t:v.t}}return o}
 // your own meal times (set in the hub): {Day:{slot:"HH:MM"}}
 function fixMtime(x){const o={};if(!x||typeof x!=="object")return o;for(const d of DAYS){const v=x[d];if(!v||typeof v!=="object")continue;const r={};for(const [s] of SLOTS)if(/^\d{2}:\d{2}$/.test(v[s]||""))r[s]=v[s];if(Object.keys(r).length)o[d]=r}return o}
+// one-off changes for a single date (set in the hub or here): {"YYYY-MM-DD": {k,t} | null for no session}
+function fixSessx(x){const o={},cut=Date.now()-60*864e5;if(!x||typeof x!=="object")return o;for(const k in x){if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||new Date(k).getTime()<cut)continue;const v=x[k];if(v===null)o[k]=null;else if(v&&SESS_K[v.k]&&/^\d{2}:\d{2}$/.test(v.t||""))o[k]={k:v.k,t:v.t}}return o}
+// the real date of each planner day, this week (Mon–Sun)
+function wkDate(d){const t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()-(t.getDay()+6)%7+DAYS.indexOf(d));return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}
+const oneOff=d=>!!(S.sessx&&Object.prototype.hasOwnProperty.call(S.sessx,wkDate(d)));
+function sessFor(d){if(oneOff(d))return S.sessx[wkDate(d)];return S.sess&&S.sess[d]||null}
 const BASE_MIN={b:480,s1:630,l:780,pre:960,d:1140,s2:1290};
 const toMin=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||"");return m?+m[1]*60+ +m[2]:null};
 const fmtT=m=>{m=Math.round(m/15)*15;let h=Math.floor(m/60)%24;const mi=m%60,ap=h>=12?"pm":"am";h=h%12||12;return h+(mi?":"+String(mi).padStart(2,"0"):"")+ap};
 // returns the time of each slot (minutes after midnight) and a short reason, for days with a session
 function dayTimes(d){
-  const ss=S.sess&&S.sess[d],T=ss?toMin(ss.t):null,o=Object.assign({},BASE_MIN);let why={};
+  const ss=sessFor(d),T=ss?toMin(ss.t):null,o=Object.assign({},BASE_MIN);let why={};
   const own=()=>{const M=S.mtime&&S.mtime[d];if(M)for(const [s] of SLOTS){const v=toMin(M[s]);if(v!=null){o[s]=v;why[s]="your time"}}};
   if(!ss||T==null){own();return {o,why,ss:null,own:!!(S.mtime&&S.mtime[d])}}
   const E=T+SESS_K[ss.k].len,kick=ss.k==="match"?"kick-off":"the session";
@@ -653,9 +660,9 @@ function dayTimes(d){
     why={pre:"small carb top-up before",b:"recovery breakfast after"}}
   own();return {o,why,ss,T,E,own:!!(S.mtime&&S.mtime[d])};
 }
-function sessRow(d){const ss=S.sess&&S.sess[d]||null;
-  return `<div class="sessrow"><label for="ss-k"><span aria-hidden="true">🕒</span> Session</label><select id="ss-k" aria-label="Session today"><option value="">None (standard times)</option>${Object.entries(SESS_K).map(([k,v])=>`<option value="${k}" ${ss&&ss.k===k?"selected":""}>${v.n}</option>`).join("")}</select>${ss?`<input type="time" id="ss-t" value="${esc(ss.t)}" step="900" aria-label="Start time">`:""}<small class="note">${ss?"Meal times are planned around it.":"Add one to plan meal times around it."}</small></div>`}
-const sessLabel=d=>{const ss=S.sess&&S.sess[d];if(!ss)return "";const k=SESS_K[ss.k],T=toMin(ss.t);return `${k.e} ${k.n} ${fmtT(T)}`};
+function sessRow(d){const ss=sessFor(d),one=oneOff(d),u=S.sess&&S.sess[d];
+  return `<div class="sessrow"><label for="ss-k"><span aria-hidden="true">🕒</span> Session</label><select id="ss-k" aria-label="Session today"><option value="">None (standard times)</option>${Object.entries(SESS_K).map(([k,v])=>`<option value="${k}" ${ss&&ss.k===k?"selected":""}>${v.n}</option>`).join("")}</select>${ss?`<input type="time" id="ss-t" value="${esc(ss.t)}" step="900" aria-label="Start time">`:""}<small class="note">${one?`Changed for ${wkDate(d).slice(8)}/${wkDate(d).slice(5,7)} only (usually ${u?esc(SESS_K[u.k].n+" "+fmtT(toMin(u.t))):"no session"}). <button class="link" data-ssusual>Back to usual</button>`:ss?"Meal times are planned around it. Every week.":"Add one to plan meal times around it."}</small></div>`}
+const sessLabel=d=>{const ss=sessFor(d);if(!ss)return "";const k=SESS_K[ss.k],T=toMin(ss.t);return `${k.e} ${k.n} ${fmtT(T)}`};
 const dtName = d=>DTYPES.find(x=>x[0]===S.dtype[d])[1];
 
 let S = DEF();
@@ -717,7 +724,7 @@ function renderDays(){
   $("days").innerHTML=DAYS.map(d=>{
     const T=TT(d),t=dayTotal(d),pk=Math.min(100,t.k/T.k*100),pp=Math.min(100,t.p/T.p*100);
     const over=t.k>T.k*1.1;
-    return `<button class="day${over?" over":""}" data-day="${d}" aria-current="${d===S.day}"><span class="dn">${d}</span><span class="dk">${esc(dtName(d))}</span>${S.sess&&S.sess[d]?`<span class="dk dsess">${esc(sessLabel(d).replace(/ (Rugby training|CrossFit|Match) /," "))}</span>`:""}<span class="dk">${fmt(t.k)} kcal · ${r0(t.p)}g P</span><span class="mini" title="Calories"><i style="width:${pk}%"></i></span><span class="mini" title="Protein"><i style="width:${pp}%;background:var(--p)"></i></span></button>`;
+    return `<button class="day${over?" over":""}" data-day="${d}" aria-current="${d===S.day}"><span class="dn">${d}</span><span class="dk">${esc(dtName(d))}</span>${sessFor(d)?`<span class="dk dsess">${esc(sessLabel(d).replace(/ (Rugby training|CrossFit|Match) /," "))}</span>`:""}<span class="dk">${fmt(t.k)} kcal · ${r0(t.p)}g P</span><span class="mini" title="Calories"><i style="width:${pk}%"></i></span><span class="mini" title="Protein"><i style="width:${pp}%;background:var(--p)"></i></span></button>`;
   }).join("");
 }
 function renderDay(){
@@ -1811,9 +1818,11 @@ $("kitchen").addEventListener("click",e=>{
 });
 $("q").addEventListener("input",renderLib);
 $("src").addEventListener("change",e=>{S.src=e.target.value;save();renderLib()});
-$("totals").addEventListener("change",e=>{const d=S.day;
-  if(e.target.id==="ss-k"){const k=e.target.value;change(()=>{S.sess=S.sess||{};if(!k)delete S.sess[d];else S.sess[d]={k,t:(S.sess[d]&&S.sess[d].t)||(k==="match"?"15:00":k==="gym"?"18:00":"19:00")}})}
-  else if(e.target.id==="ss-t"&&/^\d{2}:\d{2}$/.test(e.target.value)){const v=e.target.value;change(()=>{if(S.sess[d])S.sess[d].t=v})}});
+$("totals").addEventListener("change",e=>{const d=S.day,one=oneOff(d),key=wkDate(d);
+  const cur=()=>one?S.sessx[key]:(S.sess&&S.sess[d]),put=v=>{if(one)S.sessx[key]=v||null;else{S.sess=S.sess||{};if(v)S.sess[d]=v;else delete S.sess[d]}};
+  if(e.target.id==="ss-k"){const k=e.target.value;change(()=>{const c=cur();put(k?{k,t:(c&&c.t)||(k==="match"?"15:00":k==="gym"?"18:00":"19:00")}:null)})}
+  else if(e.target.id==="ss-t"&&/^\d{2}:\d{2}$/.test(e.target.value)){const v=e.target.value;change(()=>{const c=cur();if(c)put({k:c.k,t:v})})}});
+$("totals").addEventListener("click",e=>{if(e.target.closest("[data-ssusual]")){const key=wkDate(S.day);change(()=>{delete S.sessx[key]})}});
 $("totals").addEventListener("click",e=>{const b=e.target.closest("[data-dtype]");if(!b)return;const k=b.dataset.dtype;change(()=>{S.dtype[S.day]=k})});
 $("list").addEventListener("click",e=>{
   const a=e.target.closest("[data-add]");if(a){addItem(a.dataset.add);backToSlot();return}
