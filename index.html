@@ -975,26 +975,56 @@ function dayErr(d){
 const dayOk=d=>{const h=hitPct(d);return [..."kpcf"].every(x=>Math.abs(h[x]-100)<=5)};
 function balanceDay(d){
   // pack dinners, leftovers and your own oats recipe keep their amounts
-  const fixedIt=it=>!!(it.lo||it.pk||it.fz||it.m==="oatslunch"),SV=[0.5,0.75,1,1.25,1.5,1.75,2,2.25,2.5];
+  const fixedIt=it=>!!(it.lo||it.pk||it.fz||it.m==="oatslunch");
+  // sensible portions only: meals 0.75–2×, snacks 0.5–2×, and anything over 1.5× costs a little, so a different meal wins over a huge bowl
+  const SVM=[0.75,1,1.25,1.5,1.75,2],SVS=[0.5,0.75,1,1.25,1.5,2],svOf=type=>type==="snack"?SVS:type==="breakfast"?SVM.filter(v=>v<=1.5):SVM;   // breakfast tops out at 1.5×
+  const odd=()=>{let p=0;for(const [s] of SLOTS)for(const it of S.plan[d][s])if(!fixedIt(it)&&it.s>1.5)p+=0.03*(it.s-1.5)/0.25;return p};
+  const err=()=>dayErr(d)+odd();
   const tune=()=>{for(let pass=0;pass<4;pass++){let moved=false;
     for(const [s,,type] of SLOTS)for(const it of S.plan[d][s]){if(fixedIt(it)||!mealById(it.m))continue;
-      const was=it.s;let best=was,be=dayErr(d);for(const v of SV){if(type==="snack"&&v>2)continue;it.s=v;const e=dayErr(d);if(e<be-1e-9){be=e;best=v}}
+      const was=it.s;let best=was,be=err();for(const v of svOf(type)){it.s=v;const e=err();if(e<be-1e-9){be=e;best=v}}
       it.s=best;if(best!==was)moved=true}
     if(!moved)break}};
+  // breakfasts, and lunches/dinners that aren't from your packs: try a better-fitting meal at a normal portion
+  const swapMains=()=>{
+    const wk={},nk=m=>m.n.toLowerCase();for(const x of DAYS)for(const [s] of SLOTS)for(const it of S.plan[x][s]){const m=mealById(it.m);if(m)wk[nk(m)]=(wk[nk(m)]||0)+1}
+    const packsOn=!!(S.packs&&S.packs.length);
+    for(const [s,,type] of SLOTS){if(type==="snack")continue;
+      for(let i=0;i<S.plan[d][s].length;i++){const arr=S.plan[d][s],it=arr[i];if(fixedIt(it))continue;const cur0=mealById(it.m);if(!cur0)continue;
+        const used=new Set(SLOTS.flatMap(([x])=>S.plan[d][x].map(y=>y.m)));
+        const big=it.s>1.5,now=err();
+        // quick pass: best portion of each candidate, keep the 8 most promising
+        const cands=[];
+        for(const m of ALL()){
+          if(m.t!==type||m.custom||used.has(m.id)||macros(m).k<150||!protOk(m,type))continue;
+          if(packsOn&&type!=="breakfast"&&!fillerMeal(m))continue;   // don't add meat you haven't bought
+          const w=wk[nk(m)]||0;if(w>=3)continue;
+          let bv=1,bq=Infinity;for(const v of [0.75,1,1.25,1.5]){arr[i]={m:m.id,s:v};const e=err();if(e<bq){bq=e;bv=v}}
+          arr[i]=it;cands.push({m,v:bv,q:(bq+0.004*w)*kBoost(m)**0.3,w})}
+        cands.sort((a,b)=>a.q-b.q);
+        // then judge each after the rest of the day has re-balanced around it
+        const snap=clone(S.plan[d]);let best=null,be=big?now:now-Math.max(0.003,now*0.15);   // a big portion goes for any better fit; otherwise only for a clear improvement
+        for(const c of cands.slice(0,8)){S.plan[d][s][i]={m:c.m.id,s:c.v};tune();const e=(err()+0.004*c.w)*kBoost(c.m)**0.3;
+          if(e<be){be=e;best=clone(S.plan[d])}S.plan[d]=clone(snap)}
+        if(best){S.plan[d]=best;wk[nk(cur0)]--;const nm=nk(mealById(best[s][i].m));wk[nm]=(wk[nm]||0)+1}
+      }}
+  };
   tune();
+  const silly=()=>SLOTS.some(([s,,type])=>type!=="snack"&&S.plan[d][s].some(it=>!fixedIt(it)&&it.s>1.5));
+  if(!dayOk(d)||silly()){swapMains();tune()}
   if(!dayOk(d)){
     const snacks=ALL().filter(m=>m.t==="snack"&&!m.custom&&macros(m).k>=80);
     for(let round=0;round<3&&!dayOk(d);round++)for(const s of ["pre","s2","s1"]){
       if(dayOk(d))break;
       const arr=S.plan[d][s],idx=arr.findIndex(it=>!fixedIt(it)),orig=idx>=0?arr[idx]:null;
       const used=new Set(SLOTS.flatMap(([x])=>S.plan[d][x].map(y=>y.m)));
-      let best=null,be=dayErr(d);
+      let best=null,be=err();
       for(const m of snacks){if(used.has(m.id))continue;
         for(const v of [0.5,0.75,1,1.25,1.5,2]){const it={m:m.id,s:v};
           // swap the snack that's there
-          if(idx>=0){arr[idx]=it;const e=dayErr(d)*kBoost(m)**0.2;if(e<be-1e-9){be=e;best={it,add:false}}arr[idx]=orig}
+          if(idx>=0){arr[idx]=it;const e=err()*kBoost(m)**0.2;if(e<be-1e-9){be=e;best={it,add:false}}arr[idx]=orig}
           // or add a second one alongside it (two at most per snack slot)
-          if(arr.length<2){arr.push(it);const e=dayErr(d)*kBoost(m)**0.2*1.05;if(e<be-1e-9){be=e;best={it,add:true}}arr.pop()}}}
+          if(arr.length<2){arr.push(it);const e=err()*kBoost(m)**0.2*1.05;if(e<be-1e-9){be=e;best={it,add:true}}arr.pop()}}}
       if(best){if(best.add||idx<0)arr.push(best.it);else arr[idx]=best.it;tune()}
     }
   }
