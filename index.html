@@ -319,7 +319,23 @@ button:hover{background:#e2e8f0;border-color:transparent}
   .sh{flex-wrap:wrap;gap:0 8px}.sh span{width:100%}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-</style>
+/* timeline, swap ideas, not-for-me, AI helper */
+.sessrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}
+.sessrow label{font-weight:700}
+.sessrow select,.sessrow input{min-height:38px;border-radius:999px;padding:4px 12px;border:1px solid var(--line,#d8dee8);background:#fff;font:inherit}
+.sessrow .note{flex-basis:100%;margin:0}
+.dsess{font-weight:700}
+.sessmark{display:flex;align-items:center;gap:8px;margin:2px 0;padding:10px 16px;border-radius:14px;background:linear-gradient(90deg,#1f3a63,#2f5f9b);color:#fff;font-size:15px}
+.sessmark b{text-transform:uppercase;letter-spacing:.04em}
+.swapp{margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:#f3f7f1}
+.swh{margin:0 0 6px;font-weight:700}.swh small{font-weight:400;color:#5b6675}
+.swl li{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid rgba(0,0,0,.06)}
+.swl li:first-child{border-top:0}
+.swl .why{color:#3f6b35}
+.swb{display:flex;gap:6px;flex-shrink:0}
+.nope{margin-top:12px}.nope h3{margin:0 0 6px}
+.aiset{margin-top:14px}.aiset summary{cursor:pointer;font-weight:700}
+@media (max-width:700px){.swl li{flex-direction:column}.swb{align-self:flex-end}}</style>
 </head>
 <body>
 <header>
@@ -399,6 +415,7 @@ button:hover{background:#e2e8f0;border-color:transparent}
 <p class="kq" id="lquick"></p>
 </div>
 </div>
+<div class="nope" id="nope"></div>
 <div id="mymeals"></div>
 </details>
 </div>
@@ -447,13 +464,13 @@ button:hover{background:#e2e8f0;border-color:transparent}
 </div>
 
 <section class="shop" aria-labelledby="preph">
-<div class="shead"><div><h2 id="preph">Sunday prep</h2><p class="note">Made from this week's plan: what to split, bake and freeze on Sunday, plus a reminder for each evening (defrost, box up leftovers, make more oats).</p></div><div class="ctl"><button id="prepclear">Untick all</button></div></div>
+<div class="shead"><div><h2 id="preph">Sunday prep</h2><p class="note">Made from this week's plan: what to split, bake and freeze on Sunday, plus a reminder for each evening (defrost, box up leftovers, make more oats).</p></div><div class="ctl"><button id="prepsend" title="Opens the share sheet on a phone (pick Notes), or copies the list">📝 Send to Notes</button><button id="prepclear">Untick all</button></div></div>
 <div class="aisles" id="prep"></div>
 </section>
 <section class="shop" aria-labelledby="shoph">
 <div class="shead">
 <div><h2 id="shoph">Shopping list</h2><p class="note">Everything in this week's plan added up into one list, grouped by aisle. Recipes are bought for whole batches. Anything in your kitchen list moves to the bottom. Amounts and pack counts are rough.</p></div>
-<div class="ctl"><button id="copylist">Copy list</button><button id="untick">Untick all</button></div>
+<div class="ctl"><button id="copylist" title="Opens the share sheet on a phone (pick Notes), or copies the list">📝 Send to Notes</button><button id="untick">Untick all</button></div>
 </div>
 <div class="aisles" id="shop"></div>
 </section>
@@ -461,6 +478,11 @@ button:hover{background:#e2e8f0;border-color:transparent}
 <h2 id="bkh" style="font-size:28px">Your data</h2>
 <p class="note">Download a backup of your plan, targets and your own meals. You can load it into any copy of this planner, including a copy saved on your computer.</p>
 <div class="ctl" style="margin-top:10px"><button id="backup">Download backup</button><button id="restore">Restore from backup</button><input type="file" id="restorefile" accept=".json,application/json" hidden><span class="note" id="bkmsg"></span></div>
+<details class="aiset"><summary>🤖 AI helper (optional)</summary>
+<p class="note">Swap ideas work without this. Once you set up your own AI helper (a small server that keeps the API key safe), paste its link here and Swap will ask it to pick and explain the best ideas. Never paste an API key here.</p>
+<div class="kadd"><input id="aiurl" type="url" placeholder="https://your-helper.workers.dev/swap" aria-label="AI helper link"><button id="aisave">Save</button></div>
+<p class="note" id="aimsg"></p>
+</details>
 </section>
 </main>
 <button class="fab" id="fab" type="button">+ Add a meal</button>
@@ -590,16 +612,45 @@ const START = {
   Sun:{b:["br-berry-cheesecake-on-oats"],s1:[["sn-cinnamon-protein-cookies",1.75]],l:["lu-nicoise-prawn-potato"],pre:[["sn-protein-brownies",1.5]],d:["db-sausage-mash-onion-gravy"],s2:[["shake",0.5]]},
 };
 function freshPlan(){const p={};for(const d of DAYS){p[d]={};for(const [s] of SLOTS)p[d][s]=(START[d][s]||[]).map(x=>Array.isArray(x)?{m:x[0],s:x[1]}:{m:x,s:1})}return p}
-const DEF =()=>({v:3,targets:JSON.parse(JSON.stringify(DEF_T)),dtype:Object.assign({},DEF_DT),calc:Object.assign({},DEF_CALC),plan:freshPlan(),custom:[],ticks:{},day:"Mon",slot:"b",filter:"all",src:""});
+const DEF =()=>({v:3,targets:JSON.parse(JSON.stringify(DEF_T)),dtype:Object.assign({},DEF_DT),calc:Object.assign({},DEF_CALC),plan:freshPlan(),sess:JSON.parse(JSON.stringify(DEF_SESS)),custom:[],ticks:{},day:"Mon",slot:"b",filter:"all",src:""});
 function fixState(o){
   if(o.targets&&o.targets.k!=null)o.targets={train:o.targets};
   if((o.v||1)<3){o.dtype=clone(DEF_DT);if(o.targets){delete o.targets.work;delete o.targets.off}}
   o.targets=Object.assign(clone(DEF_T),o.targets||{});o.dtype=Object.assign(clone(DEF_DT),o.dtype||{});
   for(const d of DAYS)if(!o.targets[o.dtype[d]])o.dtype[d]="train";
   o.calc=Object.assign(clone(DEF_CALC),o.calc||{});delete o.calc.age;delete o.calc.sex;
-  o.custom=o.custom||[];o.ticks=o.ticks||{};o.pantry=Array.isArray(o.pantry)?o.pantry:[];o.likes=Array.isArray(o.likes)?o.likes:[];o.useKitchen=!!o.useKitchen;o.prot=Array.isArray(o.prot)?o.prot.slice(0,3):[];o.freezer=Array.isArray(o.freezer)?o.freezer.filter(x=>x&&x.id&&(x.k==="meat"&&PACKT[x.t]&&+x.g>0||x.k==="meal"&&x.m&&+x.n>0||x.k==="other"&&x.txt)).slice(0,40):[];o.prepTicks=o.prepTicks&&typeof o.prepTicks==="object"?o.prepTicks:{};o.packs=Array.isArray(o.packs)?o.packs.filter(p=>p&&PACKT[p.t]&&+p.g>0).map(p=>({t:p.t,g:+p.g})).slice(0,8):[];o.filter=o.filter||"all";o.src=o.src||"";o.v=3;return o;
+  o.custom=o.custom||[];o.ticks=o.ticks||{};o.pantry=Array.isArray(o.pantry)?o.pantry:[];o.likes=Array.isArray(o.likes)?o.likes:[];o.useKitchen=!!o.useKitchen;o.prot=Array.isArray(o.prot)?o.prot.slice(0,3):[];o.freezer=Array.isArray(o.freezer)?o.freezer.filter(x=>x&&x.id&&(x.k==="meat"&&PACKT[x.t]&&+x.g>0||x.k==="meal"&&x.m&&+x.n>0||x.k==="other"&&x.txt)).slice(0,40):[];o.prepTicks=o.prepTicks&&typeof o.prepTicks==="object"?o.prepTicks:{};o.packs=Array.isArray(o.packs)?o.packs.filter(p=>p&&PACKT[p.t]&&+p.g>0).map(p=>({t:p.t,g:+p.g})).slice(0,8):[];o.sess=fixSess(o.sess);o.dislikes=Array.isArray(o.dislikes)?o.dislikes.filter(x=>typeof x==="string").slice(0,200):[];o.aiUrl=/^https:\/\/[^\s"<>]+$/.test(o.aiUrl||"")?o.aiUrl:"";o.filter=o.filter||"all";o.src=o.src||"";o.v=3;return o;
 }
 const TT = d=>S.targets[S.dtype[d]];
+// ---------- timeline: meal times built around your session ----------
+const SESS_K={train:{n:"Rugby training",e:"🏉",len:90},gym:{n:"CrossFit",e:"🏋️",len:60},match:{n:"Match",e:"🏉",len:100}};
+const DEF_SESS={Tue:{k:"train",t:"19:00"},Thu:{k:"train",t:"19:00"},Sat:{k:"match",t:"15:00"}};
+function fixSess(x){const o={};if(x===undefined)return clone(DEF_SESS);if(!x||typeof x!=="object")return o;for(const d of DAYS){const v=x[d];if(v&&SESS_K[v.k]&&/^\d{2}:\d{2}$/.test(v.t||""))o[d]={k:v.k,t:v.t}}return o}
+const BASE_MIN={b:480,s1:630,l:780,pre:960,d:1140,s2:1290};
+const toMin=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||"");return m?+m[1]*60+ +m[2]:null};
+const fmtT=m=>{m=Math.round(m/15)*15;let h=Math.floor(m/60)%24;const mi=m%60,ap=h>=12?"pm":"am";h=h%12||12;return h+(mi?":"+String(mi).padStart(2,"0"):"")+ap};
+// returns the time of each slot (minutes after midnight) and a short reason, for days with a session
+function dayTimes(d){
+  const ss=S.sess&&S.sess[d],T=ss?toMin(ss.t):null,o=Object.assign({},BASE_MIN);let why={};
+  if(!ss||T==null)return {o,why,ss:null};
+  const E=T+SESS_K[ss.k].len,kick=ss.k==="match"?"kick-off":"the session";
+  if(ss.k==="match"){o.b=Math.max(420,T-360);o.l=T-180;o.s1=Math.round((o.b+o.l)/2/15)*15;o.pre=T-75;o.s2=E+15;o.d=E+150;
+    why={b:"about 6 h before kick-off",s1:"keep sipping fluids",l:"about 3 h before kick-off",pre:"last top-up before the warm-up",s2:"straight after the final whistle",d:"recovery meal"}}
+  else if(T>=1080){o.d=T-180;o.pre=T-60;o.s2=E+30;o.l=Math.min(780,o.d-180);o.s1=Math.round((o.b+o.l)/2/15)*15;
+    why={d:"early dinner, about 3 h before",pre:"carb top-up, about 1 h before",s2:"recovery, within 30 min of finishing"}}
+  else if(T>=720){o.pre=T-(T>=900?60:45);o.l=Math.max(o.b+180,Math.min(780,T-150));o.s1=Math.round((o.b+o.l)/2/15)*15;
+    why={l:"about 2½ h before "+kick,pre:"carb top-up before"};
+    if(E+60>=1110){o.d=E+60;o.s2=Math.min(1350,o.d+150);why.d="recovery meal after"}
+    else{o.s2=E+30;o.d=Math.max(1140,o.s2+180);why.s2="recovery, within 30 min of finishing"}}
+  else if(T>=600){o.b=Math.max(390,T-150);o.s1=E+30;o.l=Math.max(780,o.s1+120);o.pre=o.l+150;o.d=Math.max(1140,o.pre+150);o.s2=Math.min(1380,Math.max(1290,o.d+120));
+    why={b:"about 2½ h before "+kick,s1:"recovery snack after"}}
+  else{o.pre=Math.max(330,T-45);o.b=E+30;o.s1=o.b+150;o.l=o.s1+150;
+    why={pre:"small carb top-up before",b:"recovery breakfast after"}}
+  return {o,why,ss,T,E};
+}
+function sessRow(d){const ss=S.sess&&S.sess[d]||null;
+  return `<div class="sessrow"><label for="ss-k"><span aria-hidden="true">🕒</span> Session</label><select id="ss-k" aria-label="Session today"><option value="">None (standard times)</option>${Object.entries(SESS_K).map(([k,v])=>`<option value="${k}" ${ss&&ss.k===k?"selected":""}>${v.n}</option>`).join("")}</select>${ss?`<input type="time" id="ss-t" value="${esc(ss.t)}" step="900" aria-label="Start time">`:""}<small class="note">${ss?"Meal times are planned around it.":"Add one to plan meal times around it."}</small></div>`}
+const sessLabel=d=>{const ss=S.sess&&S.sess[d];if(!ss)return "";const k=SESS_K[ss.k],T=toMin(ss.t);return `${k.e} ${k.n} ${fmtT(T)}`};
 const dtName = d=>DTYPES.find(x=>x[0]===S.dtype[d])[1];
 
 let S = DEF();
@@ -631,7 +682,7 @@ const slotName = s=>SLOTS.find(x=>x[0]===s)[1];
 
 // ---------- undo ----------
 const hist=[];let myMsg=null;
-function change(fn){hist.push(JSON.stringify(S));if(hist.length>40)hist.shift();myMsg=null;balMsg="";fn();save();render()}
+function change(fn){hist.push(JSON.stringify(S));if(hist.length>40)hist.shift();myMsg=null;balMsg="";swapOpen.clear();fn();save();render()}
 $("undo").onclick=()=>{if(!hist.length)return;myMsg=null;const keepDay=S.day;S=JSON.parse(hist.pop());S.day=keepDay;save();render()};
 addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$("undo").click()}});
 
@@ -661,12 +712,12 @@ function renderDays(){
   $("days").innerHTML=DAYS.map(d=>{
     const T=TT(d),t=dayTotal(d),pk=Math.min(100,t.k/T.k*100),pp=Math.min(100,t.p/T.p*100);
     const over=t.k>T.k*1.1;
-    return `<button class="day${over?" over":""}" data-day="${d}" aria-current="${d===S.day}"><span class="dn">${d}</span><span class="dk">${esc(dtName(d))}</span><span class="dk">${fmt(t.k)} kcal · ${r0(t.p)}g P</span><span class="mini" title="Calories"><i style="width:${pk}%"></i></span><span class="mini" title="Protein"><i style="width:${pp}%;background:var(--p)"></i></span></button>`;
+    return `<button class="day${over?" over":""}" data-day="${d}" aria-current="${d===S.day}"><span class="dn">${d}</span><span class="dk">${esc(dtName(d))}</span>${S.sess&&S.sess[d]?`<span class="dk dsess">${esc(sessLabel(d).replace(/ (Rugby training|CrossFit|Match) /," "))}</span>`:""}<span class="dk">${fmt(t.k)} kcal · ${r0(t.p)}g P</span><span class="mini" title="Calories"><i style="width:${pk}%"></i></span><span class="mini" title="Protein"><i style="width:${pp}%;background:var(--p)"></i></span></button>`;
   }).join("");
 }
 function renderDay(){
   const d=S.day,t=dayTotal(d),T=TT(d);PU=packUsage();
-  $("totals").innerHTML=`<div class="dh"><h2 style="font-size:30px">${DAYN[d]}</h2><div class="chips" role="group" aria-label="Day type">${DTYPES.map(([k,n])=>`<button data-dtype="${k}" aria-pressed="${S.dtype[d]===k}">${n}</button>`).join("")}</div></div>`+MAC.map(([x,n,u])=>{
+  $("totals").innerHTML=`<div class="dh"><h2 style="font-size:30px">${DAYN[d]}</h2><div class="chips" role="group" aria-label="Day type">${DTYPES.map(([k,n])=>`<button data-dtype="${k}" aria-pressed="${S.dtype[d]===k}">${n}</button>`).join("")}</div>${sessRow(d)}</div>`+MAC.map(([x,n,u])=>{
     const pct=T[x]?t[x]/T[x]*100:0,left=T[x]-t[x],col=x==="k"?"var(--k)":`var(--${x})`;
     const over=pct>110;
     const unit=u==="kcal"?" kcal":"g";
@@ -692,15 +743,18 @@ function renderDay(){
   $("hint").innerHTML=html;renderProt();
   const dd=$("filldd");if(dd)dd.addEventListener("toggle",()=>{fillOpen=dd.open});
   // slots
-  $("slots").innerHTML=SLOTS.map(([s,name])=>{
+  const TL=dayTimes(d),order=TL.ss?SLOTS.slice().sort((a,b)=>TL.o[a[0]]-TL.o[b[0]]):SLOTS;let marked=!TL.ss;
+  const sessDiv=()=>{const k=SESS_K[TL.ss.k];return `<div class="sessmark"><span aria-hidden="true">${k.e}</span> <b>${esc(k.n)}</b> ${fmtT(TL.T)}–${fmtT(TL.E)}</div>`};
+  $("slots").innerHTML=order.map(([s,name])=>{
+    let pre="";if(!marked&&TL.o[s]>TL.T){marked=true;pre=sessDiv()}
     const items=S.plan[d][s],st=sumItems(items),cap=slotCap(s),pk=st.k/(T.k||1),pp=st.p/(T.p||1),heavy=pk>cap||pp>cap;
-    return `<div class="slot${s===S.slot?" sel":""}" data-slot="${s}" data-emo="${SLOT_EMO[s]||""}" tabindex="0" aria-label="${name}${s===S.slot?", selected":""}">
-      <div class="sh"><h3>${name} <small class="stime">${SLOT_TIME[s]}</small></h3><span>${items.length?`${fmt(st.k)} kcal · ${r0(st.p)}g P · <b class="${heavy?"miss":""}">${r0(pk*100)}% of day</b>`:""}</span></div>
+    return pre+`<div class="slot${s===S.slot?" sel":""}" data-slot="${s}" data-emo="${SLOT_EMO[s]||""}" tabindex="0" aria-label="${name}${s===S.slot?", selected":""}">
+      <div class="sh"><h3>${name} <small class="stime">${TL.ss?`${fmtT(TL.o[s])}${TL.why[s]?` · ${esc(TL.why[s])}`:""}`:SLOT_TIME[s]}</small></h3><span>${items.length?`${fmt(st.k)} kcal · ${r0(st.p)}g P · <b class="${heavy?"miss":""}">${r0(pk*100)}% of day</b>`:""}</span></div>
       ${heavy?`<p class="warn">This is ${r0(Math.max(pk,pp)*100)}% of today's ${pk>=pp?"calories":"protein"}. The Bulls advice is to eat every 3–4 hours rather than load one meal, so keep ${slotType(s)==="snack"?"a snack under 20%":"a main meal under 30%"}. Try a smaller portion here and top up a snack instead.</p>`:""}
       <p class="tip">${esc((TIPS_DT[S.dtype[d]]||{})[s]||TIPS[s])}</p>
       ${items.length?items.map((it,i)=>itemHTML(it,s,i)).join(""):`<p class="empty">${s===S.slot?"Pick a meal from the library to add it here.":"Empty. Tap to select, or drag a meal here."}</p>`}
     </div>`;
-  }).join("");
+  }).join("")+(marked?"":sessDiv());
   $("copyto").innerHTML=`<option value="">Choose…</option><option value="all">Every other day</option>`+DAYS.filter(x=>x!==d).map(x=>`<option value="${x}">${DAYN[x]}</option>`).join("");
 }
 // ---------- batch cooking: cook once, eat the leftovers on other days ----------
@@ -889,9 +943,9 @@ let packMsg="";
 function planPacks(){
   const packs=[...fzMeat().map(x=>({t:x.t,g:x.g,left:x.g,open:-1,fz:1})),...(S.packs||[]).map(p=>({t:p.t,g:p.g,left:p.g,open:-1}))];   // freezer first
   if(!packs.length)return null;
-  const dinners=ALL().filter(m=>!m.custom&&m.t==="dinner"&&macros(m).k>=250);
+  const dinners=ALL().filter(m=>!m.custom&&!disliked(m)&&m.t==="dinner"&&macros(m).k>=250);
   const meatC=dinners.filter(m=>packMeal(m)),fillD=dinners.filter(fillerMeal);
-  const fillL=ALL().filter(m=>!m.custom&&m.t==="lunch"&&macros(m).k>=250&&fillerMeal(m));
+  const fillL=ALL().filter(m=>!m.custom&&!disliked(m)&&m.t==="lunch"&&macros(m).k>=250&&fillerMeal(m));
   const aim=(d,s)=>{const T=TT(d),k=sumItems(S.plan[d][s]).k;return k>=T.k*0.15&&k<=T.k*0.33?k:T.k*0.25};
   const AIM={};for(const d of DAYS)AIM[d]={l:aim(d,"l"),d:aim(d,"d")};
   const SD=[1,1.25,1.5,1.75,2],SL=[0.75,1,1.25,1.5,1.75],used={};
@@ -996,7 +1050,7 @@ function balanceDay(d){
         // quick pass: best portion of each candidate, keep the 8 most promising
         const cands=[];
         for(const m of ALL()){
-          if(m.t!==type||m.custom||used.has(m.id)||macros(m).k<150||!protOk(m,type))continue;
+          if(m.t!==type||m.custom||used.has(m.id)||disliked(m)||macros(m).k<150||!protOk(m,type))continue;
           if(packsOn&&type!=="breakfast"&&!fillerMeal(m))continue;   // don't add meat you haven't bought
           const w=wk[nk(m)]||0;if(w>=3)continue;
           let bv=1,bq=Infinity;for(const v of [0.75,1,1.25,1.5]){arr[i]={m:m.id,s:v};const e=err();if(e<bq){bq=e;bv=v}}
@@ -1013,7 +1067,7 @@ function balanceDay(d){
   const silly=()=>SLOTS.some(([s,,type])=>type!=="snack"&&S.plan[d][s].some(it=>!fixedIt(it)&&it.s>1.5));
   if(!dayOk(d)||silly()){swapMains();tune()}
   if(!dayOk(d)){
-    const snacks=ALL().filter(m=>m.t==="snack"&&!m.custom&&macros(m).k>=80);
+    const snacks=ALL().filter(m=>m.t==="snack"&&!m.custom&&!disliked(m)&&macros(m).k>=80);
     for(let round=0;round<3&&!dayOk(d);round++)for(const s of ["pre","s2","s1"]){
       if(dayOk(d))break;
       const arr=S.plan[d][s],idx=arr.findIndex(it=>!fixedIt(it)),orig=idx>=0?arr[idx]:null;
@@ -1161,7 +1215,8 @@ function itemHTML(it,s,i){
     ${batchTag(it,s)}${packTag(it,s,S.day)}
     <div class="rec" ${open?"":"hidden"}>${open?recPanel(it,s):""}</div>
     <div class="batchp" ${bopen?"":"hidden"}>${bopen?batchPanel(it,s,bkey):""}</div>
-    <div class="ctl"><button data-act="swap" title="Swap for a similar meal" aria-label="Swap ${esc(m.n)} for a similar meal">Swap</button><span class="step"><button data-act="minus" aria-label="Smaller portion">−</button><span class="sv">${it.s}×</span><button data-act="plus" aria-label="Bigger portion">+</button></span>${main&&!it.lo?`<button data-act="batch" aria-expanded="${bopen}" title="Cook extra and plan the leftovers">Batch</button>`:""}<button data-act="more" aria-expanded="false">Move</button><button data-act="del" aria-label="Remove ${esc(m.n)}" title="Remove">✕</button></div>
+    ${swapOpen.has(bkey)?`<div class="swapp">${swapPanel(it,s,bkey)}</div>`:""}
+    <div class="ctl"><button data-act="swap" aria-expanded="${swapOpen.has(bkey)}" title="See swap ideas" aria-label="Swap ideas for ${esc(m.n)}">Swap</button><span class="step"><button data-act="minus" aria-label="Smaller portion">−</button><span class="sv">${it.s}×</span><button data-act="plus" aria-label="Bigger portion">+</button></span>${main&&!it.lo?`<button data-act="batch" aria-expanded="${bopen}" title="Cook extra and plan the leftovers">Batch</button>`:""}<button data-act="more" aria-expanded="false">Move</button><button data-act="del" aria-label="Remove ${esc(m.n)}" title="Remove">✕</button></div>
     <div class="more" hidden><select data-f="day" aria-label="Day">${DAYS.map(x=>`<option ${x===S.day?"selected":""}>${x}</option>`).join("")}</select><select data-f="slot" aria-label="Slot">${SLOTS.map(([k,n])=>`<option value="${k}" ${k===s?"selected":""}>${n}</option>`).join("")}</select><button data-act="move">Move</button><button data-act="dup">Copy there</button></div>
   </div>`;
 }
@@ -1199,7 +1254,9 @@ const TYPE_N={breakfast:"Breakfast",lunch:"Lunch",dinner:"Dinner",snack:"Snack"}
 function myTags(m){const u=kUses(m),l=kLikes(m).filter(x=>!u.some(y=>kStem(y)===kStem(x)));
   return (u.length?`<span class="kuse">Uses: ${u.map(esc).join(", ")}</span>`:"")+(l.length?` <span class="kuse like">♥ ${l.map(esc).join(", ")}</span>`:"")}
 function renderKitchen(){
-  const P=S.pantry||[],L=S.likes||[];
+  const P=S.pantry||[],L=S.likes||[],N=(S.dislikes||[]).map(id=>[id,mealById(id)]).filter(x=>x[1]);
+  $("nope").innerHTML=N.length?`<h3>👎 Not for me <small class="note">Swap, Balance and the suggestions skip these.</small></h3><div class="kchips">${N.map(([id,m])=>`<span class="kchip">${esc(m.n)}<button data-nodel="${esc(id)}" aria-label="Allow ${esc(m.n)} again">×</button></span>`).join("")}</div>`:"";
+  if($("aiurl")&&document.activeElement!==$("aiurl"))$("aiurl").value=S.aiUrl||"";
   const n=P.length+L.length;$("kcount").textContent=n?`(${n})`:"";
   // closed: say what's set, or what this card is for
   $("khint").textContent=n?[P.length?`In: ${P.slice(0,3).join(", ")}${P.length>3?` +${P.length-3}`:""}`:"",L.length?`Enjoy: ${L.slice(0,3).join(", ")}${L.length>3?` +${L.length-3}`:""}`:""].filter(Boolean).join(" · "):"What you've got in and what you like eating";
@@ -1425,7 +1482,14 @@ $("slots").addEventListener("click",e=>{
   if(btn&&item){
     const s=item.dataset.s,i=+item.dataset.i,arr=S.plan[S.day][s],a=btn.dataset.act;
     if(a==="rec"){const k=S.day+"|"+s+"|"+i,r=item.querySelector(".rec");if(openRec.has(k))openRec.delete(k);else openRec.add(k);const op=openRec.has(k);r.innerHTML=op?recPanel(arr[i],s):"";r.hidden=!op;btn.setAttribute("aria-expanded",op);btn.querySelector(".rarr").textContent=op?"▾":"▸";return}
-    if(a==="swap"){const nx=swapFor(S.day,s,i);if(nx)change(()=>{arr[i]=nx});else alert("No other similar meals in your recipes for this slot.");}
+    const sk=S.day+"|"+s+"|"+i;
+    if(a==="swap"){if(swapOpen.has(sk)){swapOpen.delete(sk);renderDay()}else openSwap(S.day,s,i,false);return}
+    if(a==="swapmore"){openSwap(S.day,s,i,true);return}
+    if(a==="swapclose"){swapOpen.delete(sk);renderDay();return}
+    if(a==="swapuse"||a==="swapno"){const st=swapOpen.get(sk),o=st&&st.opts[+btn.dataset.k];if(!o)return;
+      if(a==="swapuse"){swapOpen.delete(sk);change(()=>{arr[i]={m:o.m,s:o.s}})}
+      else{change(()=>{S.dislikes=(S.dislikes||[]).concat(o.m)});openSwap(S.day,s,i,false)}
+      return}
     else if(a==="minus")change(()=>{arr[i].s=Math.max(.25,+(arr[i].s-(arr[i].s>1?.5:.25)).toFixed(2))});
     else if(a==="plus")change(()=>{arr[i].s=Math.min(4,+(arr[i].s+(arr[i].s>=1?.5:.25)).toFixed(2))});
     else if(a==="del")change(()=>arr.splice(i,1));
@@ -1528,7 +1592,81 @@ function swapFor(d,s,i){
   st.ids.push(pick.m);st.last=pick.m;
   return {m:pick.m,s:pick.s};
 }
-// ---------- spread (Bulls: eat every 3–4 hours, don't load one meal) ----------
+// ---------- swap ideas (smart swaps) ----------
+// The Swap button opens 3 ideas for that one meal, ranked on how well the whole day lands after the swap,
+// your foods (kitchen and likes), what you've said no to, your meat packs, and variety across the week.
+// If you add an AI helper link (your own server, which holds the API key), it picks and explains from the
+// same shortlist; anything odd it sends back is ignored and the built-in ideas are used instead.
+const swapOpen=new Map();   // "day|slot|i" -> {opts, src, skip, busy}
+const disliked=m=>!!(m&&S.dislikes&&S.dislikes.includes(m.id));
+function weekCount(){const wk={};for(const x of DAYS)for(const [s] of SLOTS)for(const it of S.plan[x][s]){const m=mealById(it.m);if(m){const k=m.n.toLowerCase();wk[k]=(wk[k]||0)+1}}return wk}
+function swapIdeas(d,s,i,skip,n){
+  const arr=S.plan[d][s],it=arr[i],cur=mealById(it.m),type=slotType(s);if(!cur)return [];
+  const used=new Set(SLOTS.flatMap(([x])=>S.plan[d][x].map(y=>y.m))),wk=weekCount(),packT=it.pk?packMeal(cur):null,packsOn=!!(S.packs&&S.packs.length);
+  const SV=type==="snack"?[0.5,0.75,1,1.25,1.5,2]:type==="breakfast"?[0.75,1,1.25,1.5]:[0.75,1,1.25,1.5,1.75];
+  const out=[];
+  for(const m of ALL()){
+    if(m.t!==type||m.id===cur.id||used.has(m.id)||(skip&&skip.has(m.id))||disliked(m)||!protOk(m,type))continue;
+    const mm=macros(m);if(mm.k<(type==="snack"?60:150))continue;
+    if(packT){if(packMeal(m)!==packT)continue}                                       // a pack dinner stays on the same meat
+    else if(packsOn&&(type==="lunch"||type==="dinner")&&!fillerMeal(m))continue;     // don't add meat you haven't bought
+    let bv=1,be=Infinity;
+    for(const v of SV){arr[i]={m:m.id,s:v};const e=dayErr(d)+(v>1.5?0.03*(v-1.5)/0.25:0);if(e<be){be=e;bv=v}}
+    arr[i]=it;
+    const w=wk[m.n.toLowerCase()]||0;
+    out.push({m:m.id,s:bv,sc:(be+0.006*w+0.002)*kBoost(m)**0.5,w});
+  }
+  arr[i]=it;
+  return out.sort((a,b)=>a.sc-b.sc).slice(0,n||3).map(o=>Object.assign(o,{why:swapWhy(d,s,i,o)}));
+}
+// short plain reasons shown under each idea
+function swapWhy(d,s,i,o){
+  const arr=S.plan[d][s],it=arr[i],m=mealById(o.m),r=[];
+  arr[i]={m:o.m,s:o.s};const h=hitPct(d);arr[i]=it;
+  const ok=[..."kpcf"].every(x=>Math.abs(h[x]-100)<=5);
+  r.push(ok?"Day lands on target ✓":`Day: ${r0(h.k)}% kcal, ${r0(h.p)}% protein`);
+  const u=kUses(m),l=kLikes(m);if(u.length)r.push("Uses your "+u.slice(0,2).join(", "));if(l.length)r.push("♥ "+l.slice(0,2).join(", "));
+  if(!o.w)r.push("New this week");if(m.time)r.push(m.time);
+  return r;
+}
+async function aiIdeas(d,s,i,local){
+  if(!S.aiUrl)return null;
+  const it=S.plan[d][s][i],cur=mealById(it.m),T=TT(d),t=dayTotal(d),mm=itemMac(it),wk=weekCount();
+  const cands=local.map(o=>{const m=mealById(o.m),x=macros(m);return {id:m.id,name:m.n,portion:o.s,kcal:r0(x.k*o.s),protein:r0(x.p*o.s),carbs:r0(x.c*o.s),fat:r0(x.f*o.s),timesThisWeek:o.w,uses:kUses(m),likes:kLikes(m)}});
+  const body={slot:SLOTS.find(x=>x[0]===s)[1],dayType:dtName(d),session:sessLabel(d)||null,
+    replacing:{name:cur.n,portion:it.s},dayWithoutIt:{kcal:r0(t.k-mm.k),protein:r0(t.p-mm.p),carbs:r0(t.c-mm.c),fat:r0(t.f-mm.f)},
+    targets:{kcal:T.k,protein:T.p,carbs:T.c,fat:T.f},likes:S.likes||[],kitchen:S.pantry||[],
+    notForMe:(S.dislikes||[]).map(id=>(mealById(id)||{}).n).filter(Boolean).slice(0,40),candidates:cands};
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);
+  try{
+    const res=await fetch(S.aiUrl,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),signal:ctl.signal});
+    if(!res.ok)return null;const j=await res.json();
+    const ok=new Map(local.map(o=>[o.m,o])),picks=[];
+    for(const p of (j&&Array.isArray(j.picks)?j.picks:[]).slice(0,3)){const o=ok.get(p&&p.id);if(!o||picks.some(x=>x.m===o.m))continue;
+      const sv=[0.5,0.75,1,1.25,1.5,1.75,2].includes(+p.portion)?+p.portion:o.s;
+      const why=typeof p.why==="string"?p.why.slice(0,140):"";picks.push(Object.assign({},o,{s:sv,why:[why||"Picked by your AI helper"].concat(swapWhy(d,s,i,Object.assign({},o,{s:sv})).slice(0,1))}))}
+    return picks.length?picks:null;
+  }catch(e){return null}finally{clearTimeout(tm)}
+}
+async function openSwap(d,s,i,more){
+  const key=d+"|"+s+"|"+i,st=swapOpen.get(key)||{skip:new Set()};
+  if(more)for(const o of st.opts||[])st.skip.add(o.m);
+  let local=swapIdeas(d,s,i,st.skip,S.aiUrl?10:3);
+  if(!local.length&&st.skip.size){st.skip=new Set();local=swapIdeas(d,s,i,st.skip,S.aiUrl?10:3)}
+  st.opts=local.slice(0,3);st.src="built-in";st.busy=!!S.aiUrl;swapOpen.set(key,st);renderDay();
+  if(!S.aiUrl)return;
+  const ai=await aiIdeas(d,s,i,local);
+  if(swapOpen.get(key)!==st)return;   // closed or reopened meanwhile
+  st.busy=false;if(ai){st.opts=ai;st.src="AI helper"}else st.src="built-in (AI helper didn't answer)";
+  if(S.day===d)renderDay();
+}
+function swapPanel(it,s,key){
+  const st=swapOpen.get(key);if(!st)return "";
+  if(!st.opts||!st.opts.length)return `<p class="note">No other ${esc(slotType(s))} ideas fit here. Try "Not for me" less, or add your own meal.</p><div class="ctl"><button data-act="swapclose">Close</button></div>`;
+  return `<p class="swh">${st.busy?"Asking your AI helper…":"Swap ideas"} <small>${esc(st.src)}</small></p><ul class="picks swl">${st.opts.map((o,k)=>{const m=mealById(o.m),x=macros(m);
+    return `<li><span>${emoTag(m)}<b>${esc(m.n)}</b>${o.s!==1?` <b>${o.s}×</b>`:""}<br><small>${fmt(x.k*o.s)} kcal · ${r0(x.p*o.s)}g P · ${r0(x.c*o.s)}g C · ${r0(x.f*o.s)}g F</small><br><small class="why">${o.why.map(esc).join(" · ")}</small></span><span class="swb"><button class="go" data-act="swapuse" data-k="${k}">Use</button><button data-act="swapno" data-k="${k}" title="Never suggest this again" aria-label="Not for me: ${esc(m.n)}">👎</button></span></li>`}).join("")}</ul>
+    <div class="ctl"><button data-act="swapmore">More ideas</button><button data-act="swapclose">Close</button></div>`;
+}// ---------- spread (Bulls: eat every 3–4 hours, don't load one meal) ----------
 // Rough share of the day for each slot, from the Bulls example days, and the most any one slot should carry.
 const SHARE={b:.22,s1:.12,l:.22,pre:.12,d:.22,s2:.10};
 const slotType=s=>(SLOTS.find(x=>x[0]===s)||[])[2]||"snack";
@@ -1558,7 +1696,7 @@ function fillGap1(d,seed){
   const W={k:3,p:2,c:1,f:1};
   const err=r=>{let e=0;for(const x of "kpcf"){const v=r[x]/(T[x]||1);e+=W[x]*(v<0?3:1)*v*v}return e};
   const used=new Set(SLOTS.flatMap(([s])=>S.plan[d][s].map(it=>it.m)));
-  const all=ALL().filter(m=>{const mm=macros(m);return mm.k>40});
+  const all=ALL().filter(m=>{const mm=macros(m);return mm.k>40&&!disliked(m)});
   let rng=(seed*9301+49297)%233280;const rand=()=>{rng=(rng*9301+49297)%233280;return rng/233280};
   const picks=[],SERV=[0.5,1,1.5,2];
   const empty=SLOTS.filter(([s])=>!S.plan[d][s].length).map(([s,,t])=>({s,t}));
@@ -1663,6 +1801,9 @@ $("kitchen").addEventListener("click",e=>{
 });
 $("q").addEventListener("input",renderLib);
 $("src").addEventListener("change",e=>{S.src=e.target.value;save();renderLib()});
+$("totals").addEventListener("change",e=>{const d=S.day;
+  if(e.target.id==="ss-k"){const k=e.target.value;change(()=>{S.sess=S.sess||{};if(!k)delete S.sess[d];else S.sess[d]={k,t:(S.sess[d]&&S.sess[d].t)||(k==="match"?"15:00":k==="gym"?"18:00":"19:00")}})}
+  else if(e.target.id==="ss-t"&&/^\d{2}:\d{2}$/.test(e.target.value)){const v=e.target.value;change(()=>{if(S.sess[d])S.sess[d].t=v})}});
 $("totals").addEventListener("click",e=>{const b=e.target.closest("[data-dtype]");if(!b)return;const k=b.dataset.dtype;change(()=>{S.dtype[S.day]=k})});
 $("list").addEventListener("click",e=>{
   const a=e.target.closest("[data-add]");if(a){addItem(a.dataset.add);backToSlot();return}
@@ -1685,13 +1826,32 @@ $("o-add").onclick=()=>{
 };
 $("shop").addEventListener("change",e=>{const c=e.target.closest("[data-tick]");if(!c)return;S.ticks[c.dataset.tick]=c.checked;c.closest("li").classList.toggle("done",c.checked);save()});
 $("untick").onclick=()=>change(()=>{S.ticks={}});
-$("copylist").onclick=async()=>{
-  const lines=[...document.querySelectorAll("#shop .aisle")].map(a=>a.querySelector("h3").textContent+"\n"+[...a.querySelectorAll("li")].map(li=>"- "+li.querySelector("span:not(.q)").textContent+" ("+(li.querySelector(".q")?.textContent||"")+")").join("\n")).join("\n\n");
-  try{await navigator.clipboard.writeText(lines);$("copylist").textContent="Copied!"}catch{$("copylist").textContent="Couldn't copy"}
-  setTimeout(()=>$("copylist").textContent="Copy list",1800);
+// ---------- send to Notes: the share sheet on a phone, the clipboard elsewhere ----------
+// Only what's left to do goes: ticked items are skipped.
+function listText(box,title){
+  const out=[title];
+  for(const a of box.querySelectorAll(".aisle")){const rows=[...a.querySelectorAll("li")].filter(li=>li.querySelector("input[type=checkbox]")&&!li.classList.contains("done"));
+    if(!rows.length)continue;out.push("",a.querySelector("h3").textContent.trim());
+    for(const li of rows){const n=li.querySelector("label span:not(.q)"),q=li.querySelector(".q");out.push("- "+n.textContent.trim()+(q&&q.textContent.trim()?" ("+q.textContent.trim()+")":""))}}
+  return out.length>1?out.join("\n"):"";
+}
+async function sendText(btn,title,text){
+  const label=btn.dataset.label||(btn.dataset.label=btn.textContent);
+  if(!text){btn.textContent="Nothing left to send";setTimeout(()=>btn.textContent=label,1800);return}
+  try{
+    if(navigator.share&&window.matchMedia&&matchMedia("(pointer: coarse)").matches){await navigator.share({title,text});return}
+    await navigator.clipboard.writeText(text);btn.textContent="Copied! Paste into Notes";
+  }catch(e){if(e&&e.name==="AbortError")return;btn.textContent="Couldn't copy"}
+  setTimeout(()=>btn.textContent=label,2200);
 };
+$("copylist").onclick=()=>sendText($("copylist"),"Shopping list",listText($("shop"),"🛒 Shopping list"));
+$("prepsend").onclick=()=>sendText($("prepsend"),"Sunday prep",listText($("prep"),"🥡 Sunday prep"));
 
-// ---------- backup ----------
+$("nope").addEventListener("click",e=>{const b=e.target.closest("[data-nodel]");if(!b)return;const id=b.dataset.nodel;change(()=>{S.dislikes=(S.dislikes||[]).filter(x=>x!==id)})});
+$("aisave").onclick=()=>{const v=$("aiurl").value.trim();
+  if(v&&!/^https:\/\/[^\s"<>]+$/.test(v)){$("aimsg").textContent="That needs to be a full https:// link.";return}
+  if(/key=|sk-ant|api[_-]?key/i.test(v)){$("aimsg").textContent="That looks like it has a key in it. Use your helper's plain link: the key stays on the helper.";return}
+  S.aiUrl=v;save();$("aimsg").textContent=v?"Saved. Swap will ask your AI helper first.":"Cleared. Swap uses the built-in ideas."};// ---------- backup ----------
 let dl=null;
 if(window.claude?.use)window.claude.use("downloads").then(x=>{dl=x}).catch(()=>{});
 $("backup").onclick=async()=>{
