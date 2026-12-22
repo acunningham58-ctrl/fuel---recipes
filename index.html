@@ -306,6 +306,12 @@ button:hover{background:#e2e8f0;border-color:transparent}
 .pktag{border-width:0;background:color-mix(in srgb,var(--band) 10%,transparent);color:var(--band)}
 .aisle{background:transparent;box-shadow:none;padding:0}
 .aisle h3{display:flex;align-items:center;gap:6px;border-bottom:2px solid var(--line);padding-bottom:4px}
+.fzlist{list-style:none;margin:8px 0;padding:0;display:grid}
+.fzlist li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.fzlist small{color:var(--mute)}.fzbtns{display:flex;gap:4px}.fzbtns button{min-height:34px}
+.fzadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 12px}.fzadd>span{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+#fz-g,#fz-n{width:90px}#fz-m{max-width:100%}
+#prep li label{grid-template-columns:24px minmax(0,1fr)}
 @media(max-width:560px){
   .slot{padding:14px 12px 12px 56px}
   .slot::before{left:12px;width:34px;height:34px;font-size:17px}
@@ -403,6 +409,7 @@ button:hover{background:#e2e8f0;border-color:transparent}
 <div class="hint" id="hint"></div>
 </div>
 <details class="panel protdd" id="protdd"><summary><span class="ktitle"><span class="pdt">Proteins &amp; meat packs</span><small class="khint" id="protsum">Pick your meats and packs for the week</small></span><span class="kchev" aria-hidden="true">▾</span></summary><div class="protbar" id="protbar"></div></details>
+<details class="panel protdd" id="fzdd"><summary><span class="ktitle"><span class="pdt"><span aria-hidden="true">🧊</span> Freezer</span><small class="khint" id="fzsum">Nothing logged yet</small></span><span class="kchev" aria-hidden="true">▾</span></summary><div id="fz"></div></details>
 <div class="slots" id="slots"></div>
 <div class="dtools">
 <label class="note" for="copyto">Copy this day to</label>
@@ -439,6 +446,10 @@ button:hover{background:#e2e8f0;border-color:transparent}
 </aside>
 </div>
 
+<section class="shop" aria-labelledby="preph">
+<div class="shead"><div><h2 id="preph">Sunday prep</h2><p class="note">Made from this week's plan: what to split, bake and freeze on Sunday, plus a reminder for each evening (defrost, box up leftovers, make more oats).</p></div><div class="ctl"><button id="prepclear">Untick all</button></div></div>
+<div class="aisles" id="prep"></div>
+</section>
 <section class="shop" aria-labelledby="shoph">
 <div class="shead">
 <div><h2 id="shoph">Shopping list</h2><p class="note">Everything in this week's plan added up into one list, grouped by aisle. Recipes are bought for whole batches. Anything in your kitchen list moves to the bottom. Amounts and pack counts are rough.</p></div>
@@ -586,7 +597,7 @@ function fixState(o){
   o.targets=Object.assign(clone(DEF_T),o.targets||{});o.dtype=Object.assign(clone(DEF_DT),o.dtype||{});
   for(const d of DAYS)if(!o.targets[o.dtype[d]])o.dtype[d]="train";
   o.calc=Object.assign(clone(DEF_CALC),o.calc||{});delete o.calc.age;delete o.calc.sex;
-  o.custom=o.custom||[];o.ticks=o.ticks||{};o.pantry=Array.isArray(o.pantry)?o.pantry:[];o.likes=Array.isArray(o.likes)?o.likes:[];o.useKitchen=!!o.useKitchen;o.prot=Array.isArray(o.prot)?o.prot.slice(0,3):[];o.packs=Array.isArray(o.packs)?o.packs.filter(p=>p&&PACKT[p.t]&&+p.g>0).map(p=>({t:p.t,g:+p.g})).slice(0,8):[];o.filter=o.filter||"all";o.src=o.src||"";o.v=3;return o;
+  o.custom=o.custom||[];o.ticks=o.ticks||{};o.pantry=Array.isArray(o.pantry)?o.pantry:[];o.likes=Array.isArray(o.likes)?o.likes:[];o.useKitchen=!!o.useKitchen;o.prot=Array.isArray(o.prot)?o.prot.slice(0,3):[];o.freezer=Array.isArray(o.freezer)?o.freezer.filter(x=>x&&x.id&&(x.k==="meat"&&PACKT[x.t]&&+x.g>0||x.k==="meal"&&x.m&&+x.n>0||x.k==="other"&&x.txt)).slice(0,40):[];o.prepTicks=o.prepTicks&&typeof o.prepTicks==="object"?o.prepTicks:{};o.packs=Array.isArray(o.packs)?o.packs.filter(p=>p&&PACKT[p.t]&&+p.g>0).map(p=>({t:p.t,g:+p.g})).slice(0,8):[];o.filter=o.filter||"all";o.src=o.src||"";o.v=3;return o;
 }
 const TT = d=>S.targets[S.dtype[d]];
 const dtName = d=>DTYPES.find(x=>x[0]===S.dtype[d])[1];
@@ -625,7 +636,7 @@ $("undo").onclick=()=>{if(!hist.length)return;myMsg=null;const keepDay=S.day;S=J
 addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$("undo").click()}});
 
 // ---------- render ----------
-function render(){renderHead();renderDays();renderDay();renderLib();renderShop();renderCalc();$("undo").disabled=!hist.length;$("fab").textContent=`+ Add to ${DAYN[S.day]} ${slotName(S.slot).toLowerCase()}`}
+function render(){renderHead();renderDays();renderDay();renderLib();renderShop();renderPrep();renderFreezer();renderCalc();$("undo").disabled=!hist.length;$("fab").textContent=`+ Add to ${DAYN[S.day]} ${slotName(S.slot).toLowerCase()}`}
 // phone: after adding from the meal list, go back to the slot so you can see it
 function backToSlot(){if(!matchMedia("(max-width: 900px)").matches)return;const el=document.querySelector(`.slot[data-slot="${S.slot}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"center"})}
 // phone: jump to the meal list, opened, with the search box ready
@@ -826,12 +837,12 @@ function fillerMeal(m){
 // which planned meals use each pack (worked out from the plan, so swaps and edits stay right)
 function packUsage(){
   const by={};
-  for(const d of DAYS)for(const s of ["l","d"])for(const it of S.plan[d][s]){if(it.lo)continue;const m=mealById(it.m);if(!m)continue;const u=meatUse(m);
+  for(const d of DAYS)for(const s of ["l","d"])for(const it of S.plan[d][s]){if(it.lo||it.fz)continue;const m=mealById(it.m);if(!m)continue;const u=meatUse(m);   // frozen meals are already cooked
     const L=leftoversOf(d,s,it.m),tot=it.s+L.reduce((a,x)=>a+x.it.s,0);
     for(const t in u){const g=u[t]*tot;if(g>=20)(by[t]=by[t]||[]).push({d,s,n:m.n,g})}}
-  const res=[],types=[...new Set([...(S.packs||[]).map(p=>p.t),...Object.keys(by)])];
+  const res=[],types=[...new Set([...fzMeat().map(x=>x.t),...(S.packs||[]).map(p=>p.t),...Object.keys(by)])];
   for(const t of types){
-    const uses=by[t]||[],packs=(S.packs||[]).filter(p=>p.t===t).map(p=>({g:p.g,left:p.g,uses:[]}));let short=0;
+    const uses=by[t]||[],packs=[...fzMeat().filter(x=>x.t===t).map(x=>({g:x.g,left:x.g,uses:[],fz:1})),...(S.packs||[]).filter(p=>p.t===t).map(p=>({g:p.g,left:p.g,uses:[]}))];let short=0;
     for(const u of uses){let need=u.g;for(const p of packs){if(need<=0.5)break;if(p.left<=0.5)continue;const take=Math.min(need,p.left);p.left-=take;need-=take;p.uses.push({d:u.d,s:u.s,n:u.n,g:take})}if(need>0.5)short+=need}
     res.push({t,uses,packs,short,need:uses.reduce((a,u)=>a+u.g,0)});
   }
@@ -856,10 +867,11 @@ function packSummary(){
   const di=d=>DAYS.indexOf(d);
   return `<ul class="pklist">${PU.filter(r=>r.packs.length||r.short).map(r=>{
     const pk=r.packs.map(p=>{
-      if(!p.uses.length)return `<li><b>${esc(pkName(r.t))} · ${fmtW(p.g,"g")}</b>: not used yet.</li>`;
+      const lab=`${p.fz?"🧊 Freezer: ":""}${esc(pkName(r.t))} · ${fmtW(p.g,"g")}`;
+      if(!p.uses.length)return `<li><b>${lab}</b>: not used yet.</li>`;
       const a=di(p.uses[0].d),b=di(p.uses[p.uses.length-1].d);
       const warn=[];if(b-a>2)warn.push(`after ${DAYN[DAYS[a+2]]}, freeze what's left of it`);if(a>=3)warn.push("first used on "+DAYN[DAYS[a]]+": freeze it on shop day and defrost the night before");
-      return `<li><b>${esc(pkName(r.t))} · ${fmtW(p.g,"g")}</b>: ${p.uses.map(u=>`${u.d} ${esc(u.n)} ${fmtW(u.g,"g")}`).join(" → ")}${p.left>=20?` · <b>${fmtW(p.left,"g")} spare</b>`:" · all used ✓"}${warn.length?`<br><small>${warn.join("; ")}.</small>`:""}</li>`}).join("");
+      return `<li><b>${lab}</b>: ${p.uses.map(u=>`${u.d} ${esc(u.n)} ${fmtW(u.g,"g")}`).join(" → ")}${p.left>=20?` · <b>${fmtW(p.left,"g")} spare</b>`:" · all used ✓"}${warn.length?`<br><small>${warn.join("; ")}.</small>`:""}</li>`}).join("");
     return pk+(r.short>=20?`<li class="miss"><b>${esc(pkName(r.t))}</b>: your plan needs ${fmtW(r.short,"g")} more than you're buying. Add a pack or press Plan again.</li>`:"");
   }).join("")}</ul>`;
 }
@@ -875,7 +887,7 @@ function renderPacks(){
 }
 let packMsg="";
 function planPacks(){
-  const packs=(S.packs||[]).map(p=>({t:p.t,g:p.g,left:p.g,open:-1}));
+  const packs=[...fzMeat().map(x=>({t:x.t,g:x.g,left:x.g,open:-1,fz:1})),...(S.packs||[]).map(p=>({t:p.t,g:p.g,left:p.g,open:-1}))];   // freezer first
   if(!packs.length)return null;
   const dinners=ALL().filter(m=>!m.custom&&m.t==="dinner"&&macros(m).k>=250);
   const meatC=dinners.filter(m=>packMeal(m)),fillD=dinners.filter(fillerMeal);
@@ -885,7 +897,7 @@ function planPacks(){
   const SD=[1,1.25,1.5,1.75,2],SL=[0.75,1,1.25,1.5,1.75],used={};
   const fit=(m,s,a)=>{const mm=macros(m),v=(mm.k*s-a)/a;let sc=3*v*v;const pp=mm.p*s;if(pp<30)sc+=2*((30-pp)/30)**2;return sc};
   const avail=t=>packs.filter(p=>p.t===t).reduce((a,p)=>a+p.left,0);
-  const order=t=>packs.filter(p=>p.t===t&&p.left>0.5).sort((a,b)=>(b.open>=0)-(a.open>=0));
+  const order=t=>packs.filter(p=>p.t===t&&p.left>0.5).sort((a,b)=>((b.open>=0)-(a.open>=0))||((b.fz||0)-(a.fz||0)));
   const out={};for(const d of DAYS)out[d]={};
   let added=null,fillers=0;
   // about 250 g of raw meat per cook (dinner plus tomorrow's lunch). Short by 3+ dinners: buy one more pack of your main meat
@@ -932,7 +944,8 @@ function planPacks(){
     if(best.t){let need=best.U;for(const p of order(best.t)){if(need<=0)break;if(p.open<0)p.open=i;const take=Math.min(need,p.left);p.left-=take;need-=take}}
   }
   // lunches with no leftovers (Monday, or after a dinner made without extra): a no-meat lunch
-  for(const d of DAYS){if(out[d].l)continue;let b=null;
+  const fzL=(S.freezer||[]).filter(x=>x.k==="meal"&&mealById(x.m)).map(x=>({x,left:x.n-fzPlanned(x.id,true).length})).filter(o=>o.left>0);
+  for(const d of DAYS){if(out[d].l)continue;const fq=fzL.find(o=>o.left>0);if(fq){fq.left--;out[d].l={m:fq.x.m,s:1,fz:fq.x.id};continue}let b=null;
     for(const m of fillL)for(const s of SL){const sc=fit(m,s,AIM[d].l)+1.2*(used[nk(m)]||0);if(!b||sc<b.sc)b={m,s,sc}}
     if(b){used[nk(b.m)]=(used[nk(b.m)]||0)+1;out[d].l={m:b.m.id,s:b.s}}}
   for(const d of DAYS){if(out[d].l)S.plan[d].l=[out[d].l];if(out[d].d)S.plan[d].d=[out[d].d]}
@@ -962,7 +975,7 @@ function dayErr(d){
 const dayOk=d=>{const h=hitPct(d);return [..."kpcf"].every(x=>Math.abs(h[x]-100)<=5)};
 function balanceDay(d){
   // pack dinners, leftovers and your own oats recipe keep their amounts
-  const fixedIt=it=>!!(it.lo||it.pk||it.m==="oatslunch"),SV=[0.5,0.75,1,1.25,1.5,1.75,2,2.25,2.5];
+  const fixedIt=it=>!!(it.lo||it.pk||it.fz||it.m==="oatslunch"),SV=[0.5,0.75,1,1.25,1.5,1.75,2,2.25,2.5];
   const tune=()=>{for(let pass=0;pass<4;pass++){let moved=false;
     for(const [s,,type] of SLOTS)for(const it of S.plan[d][s]){if(fixedIt(it)||!mealById(it.m))continue;
       const was=it.s;let best=was,be=dayErr(d);for(const v of SV){if(type==="snack"&&v>2)continue;it.s=v;const e=dayErr(d);if(e<be-1e-9){be=e;best=v}}
@@ -997,6 +1010,73 @@ function notOnList(m){
   return out;
 }
 const needNote=m=>{const n=notOnList(m);return n.length?`<p class="note need">Not on the shopping list, so you'll need to get these if you don't have them in: ${esc(n.join(", "))}.</p>`:""};
+// ---------- freezer: what's in there, so the planner uses it before you buy more ----------
+// items: {id, k:"meat", t, g} raw meat · {id, k:"meal", m, n} cooked portions · {id, k:"other", txt}
+// Plan items eaten from the freezer carry fz:<item id>, so the shopping list doesn't buy them again.
+let fzMsg="";
+const PACK_EMO={mince:"🥩",steak:"🥩",thigh:"🍗",chicken:"🍗",turkey:"🦃",pork:"🥓"};
+const fzId=()=>"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function fzPlanned(id,skipMain){const out=[];for(const d of DAYS)for(const [s] of SLOTS){if(skipMain&&(s==="l"||s==="d"))continue;for(const it of S.plan[d][s])if(it.fz===id)out.push(d+" "+slotName(s).toLowerCase())}return out}
+const fzMeat=()=>(S.freezer||[]).filter(x=>x.k==="meat"&&PACKT[x.t]);
+const fzMeatG=t=>fzMeat().filter(x=>x.t===t).reduce((a,x)=>a+x.g,0);
+function renderFreezer(){
+  const F=S.freezer||[],el=$("fz");if(!el)return;
+  $("fzsum").textContent=F.length?F.slice(0,3).map(x=>x.k==="meat"?`${fmtW(x.g,"g")} ${pkName(x.t).toLowerCase()}`:x.k==="meal"?`${x.n}× ${(mealById(x.m)||{n:"meal"}).n}`:x.txt).join(" · ")+(F.length>3?` +${F.length-3} more`:""):"Nothing logged yet";
+  const kind=($("fz-k")||{}).value||"meat";
+  const mains=ALL().filter(m=>(m.t==="lunch"||m.t==="dinner")&&!m.custom).sort((a,b)=>a.n.localeCompare(b.n));
+  el.innerHTML=`<p class="note">Log what's in your freezer. Frozen meat gets used before your new packs and comes off the shopping list. Frozen meals fill lunches that have no leftovers. Remove things once you've eaten them.</p>
+   ${F.length?`<ul class="fzlist">${F.map(x=>{const m=x.k==="meal"?mealById(x.m):null,pl=x.k==="meal"?fzPlanned(x.id):[];
+     return `<li>${x.k==="meat"?`<span class="emo" aria-hidden="true">${PACK_EMO[x.t]||"🥩"}</span><span><b>${esc(pkName(x.t))}</b> · ${fmtW(x.g,"g")} raw</span>`
+       :x.k==="meal"?`${emoTag(m)}<span><b>${esc(m?m.n:"Meal")}</b> · ${x.n} portion${x.n===1?"":"s"}${pl.length?`<br><small>Planned: ${esc(pl.join(", "))}</small>`:""}</span>`
+       :`<span class="emo" aria-hidden="true">🧊</span><span>${esc(x.txt)}</span>`}
+       <span class="fzbtns">${x.k==="meal"&&m?`<button data-fzuse="${x.id}">+ ${S.day} ${esc(slotName(S.slot).toLowerCase())}</button>`:""}<button data-fzdel="${x.id}" aria-label="Remove from freezer" title="Remove">✕</button></span></li>`}).join("")}</ul>`:""}
+   <div class="fzadd">
+     <select id="fz-k" aria-label="What is it">${[["meat","Raw meat"],["meal","Cooked portions"],["other","Something else"]].map(([k,n])=>`<option value="${k}" ${k===kind?"selected":""}>${n}</option>`).join("")}</select>
+     <span data-fzk="meat" ${kind==="meat"?"":"hidden"}><select id="fz-t" aria-label="Meat">${Object.keys(PACKT).map(t=>`<option value="${t}">${esc(pkName(t))}</option>`).join("")}</select> <input id="fz-g" type="number" inputmode="numeric" min="10" step="10" value="250" aria-label="Grams"> g</span>
+     <span data-fzk="meal" ${kind==="meal"?"":"hidden"}><select id="fz-m" aria-label="Meal">${mains.map(m=>`<option value="${esc(m.id)}">${esc(m.n)}</option>`).join("")}</select> <input id="fz-n" type="number" inputmode="numeric" min="1" max="20" value="2" aria-label="Portions"> portions</span>
+     <span data-fzk="other" ${kind==="other"?"":"hidden"}><input id="fz-x" maxlength="60" placeholder="e.g. frozen peas" aria-label="What it is"></span>
+     <button class="go" data-fzadd>Add to freezer</button>
+   </div>${fzMsg?`<p class="mfmsg">${esc(fzMsg)}</p>`:""}`;
+}
+// ---------- Sunday prep: one checklist from the week's plan ----------
+function prepList(){
+  const sun=[],eve={},di=d=>DAYS.indexOf(d);
+  const addE=(d,t)=>(eve[d]=eve[d]||[]).push(t);
+  const nightBefore=(d,t)=>{if(di(d)<=0)sun.push(t);else addE(DAYS[di(d)-1],t)};
+  // meat: split the packs, freeze what's for later in the week, defrost the night before
+  PU=packUsage();
+  for(const r of PU)for(const p of r.packs){if(!p.uses.length)continue;const nm=pkName(r.t).toLowerCase();
+    if(p.fz){const u=p.uses[0];nightBefore(u.d,`Take the frozen ${nm} (${fmtW(p.g,"g")}) out to defrost in the fridge, for ${DAYN[u.d]}'s ${u.n}.`);continue}
+    const later=p.uses.filter(u=>di(u.d)>1);
+    if(p.uses.length>1||later.length)sun.push(`Split the ${fmtW(p.g,"g")} ${nm}: ${p.uses.map(u=>`${fmtW(u.g,"g")} for ${u.d} ${u.n}`).join(", ")}.${later.length?` Bag and label the ${andList(later.map(u=>u.d))} portion${later.length>1?"s":""} and freeze ${later.length>1?"them":"it"}.`:" Keep it in the fridge."}`);
+    for(const u of later)nightBefore(u.d,`Take the ${fmtW(u.g,"g")} ${nm} out of the freezer for ${DAYN[u.d]}'s ${u.n}.`);
+  }
+  // overnight oats: they keep 3 days, so make the first batch Sunday and the rest Wednesday
+  const oats=DAYS.filter(d=>S.plan[d].b.some(it=>/overnight oats|on oats/i.test((mealById(it.m)||{}).n||"")));
+  const o1=oats.filter(d=>di(d)<=2),o2=oats.filter(d=>di(d)>2);
+  if(o1.length)sun.push(`Make ${o1.length} overnight oats for ${o1.join(", ")}. They keep 3 days in the fridge.`);
+  if(o2.length)addE("Wed",`Make ${o2.length} more overnight oats for ${o2.join(", ")}.`);
+  // bakes and batch snacks
+  const bakes={};
+  for(const d of DAYS)for(const [s,,type] of SLOTS)if(type!=="lunch"&&type!=="dinner")for(const it of S.plan[d][s]){const m=mealById(it.m);
+    if(m&&m.book&&(m.serves||1)>=3&&/brownie|muffin|cookie|\bbars?\b|bites|balls|loaf|bread|swirl|doughnut|flapjack|pancake|granola/i.test(m.n)){const b=bakes[m.id]||(bakes[m.id]={m,days:new Set(),n:0});b.days.add(d);b.n+=it.s}}
+  for(const id in bakes){const b=bakes[id],k=Math.max(1,Math.ceil(b.n/b.m.serves-0.01));sun.push(`Bake ${b.m.n}${k>1?` ×${k}`:""} (makes ${b.m.serves*k}). Covers ${[...b.days].join(", ")}.`)}
+  // freezer meals and leftovers
+  for(const d of DAYS)for(const [s] of SLOTS)for(const it of S.plan[d][s]){const m=mealById(it.m);if(!m)continue;
+    if(it.fz)nightBefore(d,`Take a portion of ${m.n} out of the freezer for ${DAYN[d]}'s ${slotName(s).toLowerCase()}.`);
+    if(it.lo)addE(it.lo.d,`After ${slotName(it.lo.s).toLowerCase()}, box up ${it.s}× ${m.n} for ${DAYN[d]}'s ${slotName(s).toLowerCase()}. Fridge it within 2 hours.`)}
+  return {sun,eve};
+}
+function andList(a){return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]}
+const prepKey=t=>t.replace(/[^a-z0-9]+/gi,"").slice(0,90);
+function renderPrep(){
+  const el=$("prep");if(!el)return;const {sun,eve}=prepList(),T=S.prepTicks||{};
+  const li=t=>{const k=prepKey(t),done=!!T[k];return `<li class="${done?"done":""}"><label><input type="checkbox" data-prep="${esc(k)}" ${done?"checked":""}><span>${esc(t)}</span></label></li>`};
+  const days=DAYS.filter(d=>eve[d]&&eve[d].length);
+  el.innerHTML=sun.length||days.length?`<div class="aisle"><h3><span aria-hidden="true">🧑‍🍳</span> Sunday</h3><ul>${sun.length?sun.map(li).join(""):`<li class="note">Nothing to do ahead on Sunday this week.</li>`}</ul></div>`+
+    days.map(d=>`<div class="aisle"><h3><span aria-hidden="true">🌙</span> ${DAYN[d]} evening</h3><ul>${eve[d].map(li).join("")}</ul></div>`).join("")
+    :`<p class="empty">Nothing to prep yet. Plan from your packs, or add overnight oats or a bake, and this fills itself in.</p>`;
+}
 // ---------- a food emoji for every meal, picked from its name (first match wins, so order matters) ----------
 const EMO=[[/omelette|scrambled|\beggs?\b|frittata|shakshuka/,"🍳"],[/smoothie|shake|sports drink|juice|latte|mocha|frappe/,"🥤"],[/pancake|waffle|crepe/,"🥞"],[/brownie|cookie|biscuit|\bbars?\b|flapjack|energy balls?|bites\b(?!.*rice)/,"🍪"],[/muffin|cupcake/,"🧁"],[/doughnut|donut/,"🍩"],
   [/overnight oats|porridge|\boats\b|granola|bran|cereal|muesli|weetabix/,"🥣"],[/bagel/,"🥯"],[/french toast|eggy bread/,"🍞"],
@@ -1249,7 +1329,7 @@ const plural=(n,w)=>!w?"":n>1&&!/s$/.test(w)?(/(ch|sh|x)$/.test(w)?w+"es":w+"s")
 const haveIt=name=>S.pantry&&S.pantry.length&&S.pantry.some(p=>kTermRe(p).test(name.toLowerCase()));
 function renderShop(){
   const tot={},custom={},books={},bookDays={},exact={};
-  for(const d of DAYS)for(const [s] of SLOTS)for(const it of S.plan[d][s]){const m=mealById(it.m);if(!m)continue;if(m.custom){custom[m.n]=(custom[m.n]||0)+it.s;continue}if(m.book){books[m.id]=(books[m.id]||0)+it.s;if(it.pk)exact[m.id]=1;(bookDays[m.id]=bookDays[m.id]||new Set()).add(d);continue}for(const [i,q] of m.ing)tot[i]=(tot[i]||0)+q*it.s}
+  for(const d of DAYS)for(const [s] of SLOTS)for(const it of S.plan[d][s]){if(it.fz)continue;const m=mealById(it.m);if(!m)continue;if(m.custom){custom[m.n]=(custom[m.n]||0)+it.s;continue}if(m.book){books[m.id]=(books[m.id]||0)+it.s;if(it.pk)exact[m.id]=1;(bookDays[m.id]=bookDays[m.id]||new Set()).add(d);continue}for(const [i,q] of m.ing)tot[i]=(tot[i]||0)+q*it.s}
   // website/cookbook recipes: buy for whole batches, then add every ingredient into one list
   const ingKey={};for(const i in ING)ingKey[shopKey(ING[i].n)]=i;
   const extra={},staples={};
@@ -1275,11 +1355,13 @@ function renderShop(){
       e.from.add(m.n);
     }
   }
+  // meat already in the freezer comes off the meat line
+  const fzUsed={};for(const t in PACKT){const ii=PACKT[t].ing,g=fzMeatG(t);if(!ii||!g||!tot[ii])continue;const u=Math.min(g,tot[ii]);fzUsed[ii]=(fzUsed[ii]||0)+u;tot[ii]-=u;if(tot[ii]<1)delete tot[ii]}
   const rows=[];   // {aisle, name, amt, tick, have, from}
   const myPk={};for(const p of S.packs||[]){const ii=PACKT[p.t]&&PACKT[p.t].ing;if(ii)myPk[ii]=p.g}
   for(const [i,q] of Object.entries(tot)){const g=myPk[i]?Object.assign({},ING[i],{pk:myPk[i],pl:fmtW(myPk[i],ING[i].u)+" pack"}):ING[i],packs=Math.max(1,Math.ceil(q/g.pk-0.05)),amt=g.u==="g"||g.u==="ml"?fmtW(q,g.u):(n=>n+" "+(g.u==="each"?"":plural(n,g.u)))(Math.ceil(q*2)/2);
     const spare=packs*g.pk-q,sTxt=g.a==="Meat & fish"&&(g.u==="g"||g.u==="ml")&&spare>=g.pk*0.3?` · ${fmtW(spare,g.u)} spare: add a portion or freeze it`:"";
-    rows.push({aisle:g.a,name:g.n,amt:`${amt.trim()} · ${packs} × ${g.pl}${sTxt}`,tick:i,have:haveIt(g.n)})}
+    rows.push({aisle:g.a,name:g.n,amt:`${amt.trim()} · ${packs} × ${g.pl}${sTxt}${fzUsed[i]?` (plus ${fmtW(fzUsed[i],"g")} from your freezer)`:""}`,tick:i,have:haveIt(g.n)})}
   for(const key in extra){const e=extra[key],parts=[];
     if(e.g)parts.push(fmtW(e.g,"g"));if(e.ml)parts.push(fmtW(e.ml,"ml"));
     for(const u in e.cnt){const n=Math.ceil(e.cnt[u]*2)/2;parts.push(n+(u?" "+plural(n,u):""))}
@@ -1354,6 +1436,20 @@ $("protbar").addEventListener("click",e=>{
     packMsg=r?`Planned your lunches and dinners from your packs, then balanced the days: ${n} of 7 are within 5% on calories, protein, carbs and fat.${r.added?` They ran short, so I added another ${fmtW(r.added.g,"g")} ${pkName(r.added.t).toLowerCase()} pack.`:""}${r.fillers?` ${r.fillers} dinner${r.fillers===1?" is":"s are"} veggie to fill the gap.`:""} Undo puts the old week back.`:"";renderDay();return}
   if(e.target.closest("[data-protfit]")){let n=0;change(()=>{n=fitProteins()});protMsg=n?`Swapped ${n} meal${n===1?"":"s"}. Undo if you don't like them.`:"No better matches found.";renderProt()}
 });
+$("fz").addEventListener("change",e=>{if(e.target.id==="fz-k")for(const sp of $("fz").querySelectorAll("[data-fzk]"))sp.hidden=sp.dataset.fzk!==e.target.value});
+$("fz").addEventListener("click",e=>{
+  const del=e.target.closest("[data-fzdel]");
+  if(del){const id=del.dataset.fzdel;fzMsg="";change(()=>{S.freezer=S.freezer.filter(x=>x.id!==id);for(const d of DAYS)for(const [s] of SLOTS)for(const it of S.plan[d][s])if(it.fz===id)delete it.fz});return}
+  const use=e.target.closest("[data-fzuse]");
+  if(use){const x=S.freezer.find(y=>y.id===use.dataset.fzuse);if(!x)return;if(fzPlanned(x.id).length>=x.n){fzMsg="All of those portions are already planned.";renderFreezer();return}fzMsg="";change(()=>S.plan[S.day][S.slot].push({m:x.m,s:1,fz:x.id}));return}
+  if(e.target.closest("[data-fzadd]")){const k=$("fz-k").value;let it=null;
+    if(k==="meat"){const g=Math.round(+$("fz-g").value||0);if(g<10)return;it={id:fzId(),k,t:$("fz-t").value,g}}
+    else if(k==="meal"){it={id:fzId(),k,m:$("fz-m").value,n:Math.max(1,Math.min(20,Math.round(+$("fz-n").value||1)))}}
+    else{const txt=$("fz-x").value.trim();if(!txt)return;it={id:fzId(),k,txt}}
+    fzMsg="";change(()=>S.freezer.push(it))}
+});
+$("prep").addEventListener("change",e=>{const k=e.target.dataset.prep;if(!k)return;if(e.target.checked)S.prepTicks[k]=1;else delete S.prepTicks[k];e.target.closest("li").classList.toggle("done",e.target.checked);save()});
+$("prepclear").onclick=()=>{S.prepTicks={};save();renderPrep()};
 $("protbar").addEventListener("change",e=>{if(e.target.id==="pk-t"){const g=PACKT[e.target.value].def;$("pk-g").value=String(g)}});
 $("hint").addEventListener("click",e=>{
   const one=e.target.closest("[data-fill]");
