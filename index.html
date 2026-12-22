@@ -335,7 +335,8 @@ button:hover{background:#e2e8f0;border-color:transparent}
 .swb{display:flex;gap:6px;flex-shrink:0}
 .nope{margin-top:12px}.nope h3{margin:0 0 6px}
 .aiset{margin-top:14px}.aiset summary{cursor:pointer;font-weight:700}
-@media (max-width:700px){.swl li{flex-direction:column}.swb{align-self:flex-end}}</style>
+@media (max-width:700px){.swl li{flex-direction:column}.swb{align-self:flex-end}}.prepdd{margin-top:28px}.prepdd .ctl{margin:8px 0 12px}.prepdd .aisles{margin-bottom:12px}
+</style>
 </head>
 <body>
 <header>
@@ -463,10 +464,11 @@ button:hover{background:#e2e8f0;border-color:transparent}
 </aside>
 </div>
 
-<section class="shop" aria-labelledby="preph">
-<div class="shead"><div><h2 id="preph">Sunday prep</h2><p class="note">Made from this week's plan: what to split, bake and freeze on Sunday, plus a reminder for each evening (defrost, box up leftovers, make more oats).</p></div><div class="ctl"><button id="prepsend" title="Opens the share sheet on a phone (pick Notes), or copies the list">📝 Send to Notes</button><button id="prepclear">Untick all</button></div></div>
+<details class="panel protdd prepdd" id="prepdd"><summary><span class="ktitle"><span class="pdt"><span aria-hidden="true">🥡</span> Sunday prep</span><small class="khint" id="prepsum">What to get ready for the week</small></span><span class="kchev" aria-hidden="true">▾</span></summary>
+<p class="note">Made from this week's plan: what to split, bake and freeze on Sunday, plus a reminder for each evening (defrost, box up leftovers, make more oats).</p>
+<div class="ctl"><button id="prepsend" title="Opens the share sheet on a phone (pick Notes), or copies the list">📝 Send to Notes</button><button id="prepclear">Untick all</button></div>
 <div class="aisles" id="prep"></div>
-</section>
+</details>
 <section class="shop" aria-labelledby="shoph">
 <div class="shead">
 <div><h2 id="shoph">Shopping list</h2><p class="note">Everything in this week's plan added up into one list, grouped by aisle. Recipes are bought for whole batches. Anything in your kitchen list moves to the bottom. Amounts and pack counts are rough.</p></div>
@@ -1153,10 +1155,15 @@ function prepList(){
 }
 function andList(a){return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]}
 const prepKey=t=>t.replace(/[^a-z0-9]+/gi,"").slice(0,90);
+// the one-line summary on the closed dropdown
+let prepLast={sun:[],all:[]};
+function prepSum(sun,all){if(sun)prepLast={sun,all};({sun,all}=prepLast);const T=S.prepTicks||{},todo=t=>!T[prepKey(t)],left=all.filter(todo).length,sl=sun.filter(todo).length;
+  $("prepsum").textContent=all.length?(left?`${left} job${left===1?"":"s"} to do${sl?` · ${sl} on Sunday`:""}`:"All done ✓"):"Nothing to prep this week"}
 function renderPrep(){
   const el=$("prep");if(!el)return;const {sun,eve}=prepList(),T=S.prepTicks||{};
   const li=t=>{const k=prepKey(t),done=!!T[k];return `<li class="${done?"done":""}"><label><input type="checkbox" data-prep="${esc(k)}" ${done?"checked":""}><span>${esc(t)}</span></label></li>`};
   const days=DAYS.filter(d=>eve[d]&&eve[d].length);
+  prepSum(sun,sun.concat(...days.map(d=>eve[d])));
   el.innerHTML=sun.length||days.length?`<div class="aisle"><h3><span aria-hidden="true">🧑‍🍳</span> Sunday</h3><ul>${sun.length?sun.map(li).join(""):`<li class="note">Nothing to do ahead on Sunday this week.</li>`}</ul></div>`+
     days.map(d=>`<div class="aisle"><h3><span aria-hidden="true">🌙</span> ${DAYN[d]} evening</h3><ul>${eve[d].map(li).join("")}</ul></div>`).join("")
     :`<p class="empty">Nothing to prep yet. Plan from your packs, or add overnight oats or a bake, and this fills itself in.</p>`;
@@ -1542,7 +1549,7 @@ $("fz").addEventListener("click",e=>{
     else{const txt=$("fz-x").value.trim();if(!txt)return;it={id:fzId(),k,txt}}
     fzMsg="";change(()=>S.freezer.push(it))}
 });
-$("prep").addEventListener("change",e=>{const k=e.target.dataset.prep;if(!k)return;if(e.target.checked)S.prepTicks[k]=1;else delete S.prepTicks[k];e.target.closest("li").classList.toggle("done",e.target.checked);save()});
+$("prep").addEventListener("change",e=>{const k=e.target.dataset.prep;if(!k)return;if(e.target.checked)S.prepTicks[k]=1;else delete S.prepTicks[k];e.target.closest("li").classList.toggle("done",e.target.checked);save();prepSum()});
 $("prepclear").onclick=()=>{S.prepTicks={};save();renderPrep()};
 $("protbar").addEventListener("change",e=>{if(e.target.id==="pk-t"){const g=PACKT[e.target.value].def;$("pk-g").value=String(g)}});
 $("hint").addEventListener("click",e=>{
